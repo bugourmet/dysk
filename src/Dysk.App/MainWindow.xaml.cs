@@ -18,6 +18,17 @@ public partial class MainWindow : FluentWindow
     public void NavigateTo(Type page, object? dataContext = null) =>
         RootNavigation.Navigate(page, dataContext);
 
+    public void ShowProcess(string exePath)
+    {
+        var db = AppServices.Monitor.Db;
+        var vm = new Pages.ProcessDetailViewModel(exePath, db.Rollups, db.TopFiles, () => DateTimeOffset.UtcNow);
+        NavigateTo(typeof(Pages.ProcessDetailPage), vm);
+    }
+
+    /// <summary>Opens the rule editor prefilled for an exe (Rules page, Task 14).</summary>
+    public void MakeRuleFor(string exePath, Dysk.Core.Rules.RuleCondition? condition) =>
+        NavigateTo(typeof(Pages.RulesPage), new Pages.RulePrefill(exePath, condition));
+
     private void ShowFault(CollectorState state, string? reason)
     {
         FaultBar.IsOpen = state == CollectorState.Faulted;

@@ -1,0 +1,58 @@
+<Page x:Class="Dysk.App.Pages.ProcessDetailPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:c="clr-namespace:Dysk.App.Controls"
+      Title="App details">
+  <Grid Margin="24,8,24,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <StackPanel Grid.Row="0">
+      <StackPanel Orientation="Horizontal">
+        <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" Appearance="Transparent" Click="Back_Click" Margin="0,0,8,0" />
+        <ui:TextBlock x:Name="NameText" FontTypography="Title" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock x:Name="PathText" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="KnownText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#E0A030" Visibility="Collapsed" />
+      <TextBlock x:Name="PersistentText" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+    </StackPanel>
+
+    <WrapPanel Grid.Row="1" Margin="0,12,0,0">
+      <ui:Button x:Name="LowerButton" Content="Lower disk priority" Margin="0,0,8,8" Click="Lower_Click" />
+      <ui:Button x:Name="CapButton" Content="Cap at 1 MB/s" Margin="0,0,8,8" Click="Cap_Click" />
+      <ui:Button x:Name="SuspendButton" Content="Suspend" Margin="0,0,8,8" Click="Suspend_Click" />
+      <ui:Button x:Name="ResumeButton" Content="Resume" Margin="0,0,8,8" Click="Resume_Click" />
+      <ui:Button x:Name="KillButton" Content="End process" Margin="0,0,8,8" Click="Kill_Click" />
+      <ui:Button x:Name="UndoButton" Content="Undo priority/cap" Margin="0,0,8,8" Click="Undo_Click" />
+      <ui:Button x:Name="RuleButton" Content="Make rule…" Appearance="Primary" Margin="0,0,8,8" Click="Rule_Click" />
+    </WrapPanel>
+    <TextBlock x:Name="ResultText" Grid.Row="2" TextWrapping="Wrap" Opacity="0.85" Margin="0,0,0,8" />
+
+    <ui:Card Grid.Row="3">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock VerticalAlignment="Center" Text="History" FontWeight="SemiBold" />
+          <ComboBox x:Name="RangeBox" Margin="12,0,0,0" Width="140" SelectionChanged="Range_Changed">
+            <ComboBoxItem Content="Last hour" Tag="Hour" />
+            <ComboBoxItem Content="Last 24 hours" Tag="Day" IsSelected="True" />
+            <ComboBoxItem Content="Last 7 days" Tag="Week" />
+            <ComboBoxItem Content="Last 30 days" Tag="Month" />
+          </ComboBox>
+        </StackPanel>
+        <TextBlock x:Name="SummaryText" Opacity="0.7" Margin="0,6,0,4" />
+        <c:SparkChart x:Name="Chart" Height="120" Unit="MB" />
+      </StackPanel>
+    </ui:Card>
+
+    <DockPanel Grid.Row="4" Margin="0,12,0,0">
+      <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="Files it writes most" Margin="0,0,0,6" />
+      <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="File" Binding="{Binding File}" Width="*" />
+          <DataGridTextColumn Header="Written" Binding="{Binding Size}" Width="120" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+  </Grid>
+</Page>
