@@ -1,9 +1,16 @@
 // CollectorProbe: elevated console that prints top writers every 5 s. Manual check for the ETW collector.
-// Usage: CollectorProbe [--seconds N]
+// Usage: CollectorProbe [--seconds N] | --smart
 using System.Globalization;
 using Dysk.Core.Collection;
 using Dysk.Core.Common;
 using Dysk.Core.Rules;
+
+if (args.Length == 1 && args[0] == "--smart")
+{
+    foreach (var d in new Dysk.Core.Smart.DriveWearReader().ReadAll())
+        Console.WriteLine($"{d.DriveId}  {d.Model}  nvme={d.IsNvme}  written={(d.TotalWrittenTB is { } tb ? tb.ToString("0.000", CultureInfo.InvariantCulture) + " TB" : "-")}  {d.Unavailable}");
+    return;
+}
 
 int seconds = args.Length == 2 && args[0] == "--seconds" ? int.Parse(args[1]) : 60;
 var agg = new IoAggregator(SystemClock.Instance);
