@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dysk.Core\Dysk.Core.csproj" />
+    <ProjectReference Include="..\..\tools\DiskHog\DiskHog.csproj" />
   </ItemGroup>
 </Project>
