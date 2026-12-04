@@ -59,7 +59,17 @@ public partial class App : Application
             if (!RunOnboarding()) { Shutdown(); return; }
         }
 
-        monitor.Alert += a => Dispatcher.BeginInvoke(() => AppServices.LastAlertAt = a.Record.At);
+        var handler = new Alerts.ToastActionHandler(new Pages.RulesViewModel(monitor.Rules), monitor.RunActionAsync,
+            p => { ShowMain(); AppServices.Main?.MakeRuleFor(p.ExePath, p.Condition); },
+            exe => CriticalProcesses.IsCritical(exe, monitor.Live.FirstOrDefault(s => string.Equals(s.ExePath, exe, StringComparison.OrdinalIgnoreCase))?.LiveProcesses.Select(x => x.Pid) ?? []));
+        var toasts = new Alerts.ToastService(handler, a => Dispatcher.BeginInvoke(a));
+        monitor.Alert += a => Dispatcher.BeginInvoke(() =>
+        {
+            AppServices.LastAlertAt = a.Record.At;
+            Log.Information("Alert {Rule} {Exe}: {Reason} ({Result})", a.Record.RuleName, a.Record.ExePath, a.Record.Reason, a.Record.Result);
+            toasts.ShowAlert(a);
+        });
+        monitor.ActionReapplied += (p, act, r) => Log.Information("Reapplied {Action} to {Exe} pid {Pid}: {Ok} {Error}", act.Kind, p.ExePath, p.Pid, r.Ok, r.Error);
         monitor.Start();
         Log.Information("Dysk started");
 
@@ -69,6 +79,7 @@ public partial class App : Application
         UpdateTray();
 
         AppServices.Main = new MainWindow();
+        if (OpenRulesAfterOnboarding) startHidden = false;
         _single.ActivationRequested += () => Dispatcher.BeginInvoke(ShowMain);
         _single.Listen();
         if (!startHidden) ShowMain();
