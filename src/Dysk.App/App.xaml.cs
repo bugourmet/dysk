@@ -1,5 +1,128 @@
+using System.Windows;
+using System.Windows.Threading;
+using Dysk.App.Services;
+using Dysk.App.Tray;
+using Dysk.Core;
+using Dysk.Core.Rules;
+using Dysk.Core.Storage;
+using Serilog;
+using Wpf.Ui.Appearance;
+
 namespace Dysk.App;
 
-public partial class App : System.Windows.Application
+public partial class App : Application
 {
+    private SingleInstance? _single;
+    private DispatcherTimer? _trayTimer;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        bool startHidden = e.Args.Contains("--tray");
+
+        _single = new SingleInstance();
+        if (!_single.IsFirst)
+        {
+            SingleInstance.SignalFirst();
+            Shutdown();
+            return;
+        }
+
+        if (Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is { Length: > 0 } dataDir) DataPaths.Root = dataDir; // dev/testing
+        Directory.CreateDirectory(DataPaths.Logs);
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.File(Path.Combine(DataPaths.Logs, "dysk-.log"), fileSizeLimitBytes: 1_000_000, rollOnFileSizeLimit: true, retainedFileCountLimit: 5)
+            .CreateLogger();
+        DispatcherUnhandledException += (_, ex) => { Log.Error(ex.Exception, "Unhandled UI exception"); ex.Handled = true; };
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) => Log.Fatal(ex.ExceptionObject as Exception, "Unhandled exception");
+
+        AppServices.SettingsStore = new SettingsStore(DataPaths.Settings);
+        AppServices.Settings = AppServices.SettingsStore.Load();
+        ApplyTheme(AppServices.Settings.Theme);
+
+        var monitor = DyskMonitor.CreateDefault(new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays));
+        AppServices.Monitor = monitor;
+
+        var load = monitor.Rules.Load();
+        if (!load.Ok)
+        {
+            Log.Warning("rules.json invalid: {Error}; moved to {Path}", load.Error, load.QuarantinedPath);
+            System.Windows.MessageBox.Show(
+                $"Your rules file could not be read, so Dysk moved it aside and kept going:\n\n{load.Error}\n\nThe file is now: {load.QuarantinedPath}",
+                "Dysk", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        if (!AppServices.Settings.OnboardingDone || monitor.Rules.Current is null)
+        {
+            if (!RunOnboarding()) { Shutdown(); return; }
+        }
+
+        monitor.Alert += a => Dispatcher.BeginInvoke(() => AppServices.LastAlertAt = a.Record.At);
+        monitor.Start();
+        Log.Information("Dysk started");
+
+        AppServices.Tray = new TrayIcon(ShowMain, () => monitor.Paused = !monitor.Paused, () => monitor.Paused, ExitApp);
+        _trayTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => UpdateTray(), Dispatcher);
+        _trayTimer.Start();
+        UpdateTray();
+
+        AppServices.Main = new MainWindow();
+        _single.ActivationRequested += () => Dispatcher.BeginInvoke(ShowMain);
+        _single.Listen();
+        if (!startHidden) ShowMain();
+    }
+
+    /// <summary>Returns false if the user closed onboarding without finishing.</summary>
+    private static bool RunOnboarding()
+    {
+        // Replaced by the onboarding wizard (Task 12).
+        AppServices.Monitor.Rules.Save(PresetFactory.Build(PresetKind.Balanced));
+        AppServices.Settings.OnboardingDone = true;
+        AppServices.SaveSettings();
+        return true;
+    }
+
+    public static void ApplyTheme(string theme)
+    {
+        switch (theme)
+        {
+            case "Light": ApplicationThemeManager.Apply(ApplicationTheme.Light); break;
+            case "Dark": ApplicationThemeManager.Apply(ApplicationTheme.Dark); break;
+            default: ApplicationThemeManager.ApplySystemTheme(); break;
+        }
+    }
+
+    public static void ShowMain()
+    {
+        var w = AppServices.Main;
+        if (w is null) return;
+        AppServices.AcknowledgedAt = DateTimeOffset.UtcNow;
+        w.Show();
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+    }
+
+    private static void UpdateTray()
+    {
+        var m = AppServices.Monitor;
+        var now = DateTimeOffset.UtcNow;
+        var window = TimeSpan.FromSeconds(5);
+        var top = m.Live.Select(s => (s.ExePath, Rate: s.AverageMBps(IoDirection.Write, window, now)))
+                        .OrderByDescending(x => x.Rate).FirstOrDefault();
+        var state = TrayStateRules.Compute(m.Collector.State == Core.Collection.CollectorState.Faulted, AppServices.LastAlertAt, AppServices.AcknowledgedAt, now);
+        AppServices.Tray?.Update(state, TrayStateRules.Tooltip(state, top.Rate > 0.05 ? top.ExePath : null, top.Rate));
+    }
+
+    private void ExitApp()
+    {
+        _trayTimer?.Stop();
+        AppServices.Tray?.Dispose();
+        AppServices.Monitor.Dispose();
+        AppServices.Monitor.Db.Dispose();
+        _single?.Dispose();
+        Log.Information("Dysk exited");
+        Log.CloseAndFlush();
+        Shutdown();
+    }
 }
