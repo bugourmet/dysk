@@ -13,6 +13,7 @@ namespace Dysk.App;
 public partial class App : Application
 {
     private SingleInstance? _single;
+    internal static bool OpenRulesAfterOnboarding { get; private set; }
     private DispatcherTimer? _trayTimer;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -76,11 +77,13 @@ public partial class App : Application
     /// <summary>Returns false if the user closed onboarding without finishing.</summary>
     private static bool RunOnboarding()
     {
-        // Replaced by the onboarding wizard (Task 12).
-        AppServices.Monitor.Rules.Save(PresetFactory.Build(PresetKind.Balanced));
-        AppServices.Settings.OnboardingDone = true;
-        AppServices.SaveSettings();
-        return true;
+        var exe = Environment.ProcessPath!;
+        var vm = new Onboarding.OnboardingViewModel(AppServices.Monitor.Rules, AppServices.SettingsStore, AppServices.Settings,
+            on => on ? Autostart.Enable(exe) : Autostart.Disable() || true);
+        var w = new Onboarding.OnboardingWindow(vm);
+        w.ShowDialog();
+        OpenRulesAfterOnboarding = vm.OpenRulesAfter;
+        return w.Finished;
     }
 
     public static void ApplyTheme(string theme)

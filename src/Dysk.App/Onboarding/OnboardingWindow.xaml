@@ -1,0 +1,47 @@
+<ui:FluentWindow x:Class="Dysk.App.Onboarding.OnboardingWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Welcome to Dysk" Width="640" Height="600" ResizeMode="NoResize"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterScreen">
+  <Grid Margin="28,8,28,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ui:TitleBar Grid.Row="0" Title="Welcome to Dysk" ShowMaximize="False" ShowMinimize="False" />
+    <Grid Grid.Row="1" Margin="0,12">
+      <StackPanel x:Name="Step0">
+        <ui:TextBlock FontTypography="Title" Text="See what's wearing out your disk" />
+        <ui:TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="Dysk watches how much every app reads and writes to your drives." />
+        <ui:TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="When an app writes heavily for no reason, Dysk alerts you, and you decide what happens: ignore it, lower its disk priority, cap it, or stop it." />
+        <ui:TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="Nothing leaves your PC. Dysk never connects to the internet." />
+      </StackPanel>
+      <StackPanel x:Name="Step1" Visibility="Collapsed">
+        <ui:TextBlock FontTypography="Subtitle" Text="How watchful should Dysk be?" />
+        <ui:TextBlock Margin="0,4,0,12" Text="You can change this any time in Rules." />
+        <ItemsControl x:Name="PresetList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <RadioButton GroupName="preset" Margin="0,0,0,8" Tag="{Binding Kind}" Checked="Preset_Checked">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                  <TextBlock TextWrapping="Wrap" MaxWidth="520" Text="{Binding Description}" />
+                  <TextBlock TextWrapping="Wrap" MaxWidth="520" Opacity="0.7" FontSize="12" Text="{Binding Details}" />
+                </StackPanel>
+              </RadioButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel x:Name="Step2" Visibility="Collapsed">
+        <ui:TextBlock FontTypography="Subtitle" Text="Start with Windows?" />
+        <ui:TextBlock Margin="0,8,0,12" TextWrapping="Wrap" Text="Dysk can only catch heavy writers while it's running. Starting with Windows uses a scheduled task, so you won't see an admin prompt at every login." />
+        <ui:ToggleSwitch x:Name="AutostartToggle" Content="Start Dysk when I sign in" />
+      </StackPanel>
+    </Grid>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+      <ui:Button x:Name="BackButton" Content="Back" Margin="0,0,8,0" Click="Back_Click" />
+      <ui:Button x:Name="NextButton" Content="Next" Appearance="Primary" Click="Next_Click" />
+    </StackPanel>
+  </Grid>
+</ui:FluentWindow>
