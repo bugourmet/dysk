@@ -1,0 +1,50 @@
+[
+  {
+    "exeName": "RzAppEngine.exe",
+    "vendor": "Razer",
+    "notes": "Razer 7.1 Surround Sound / audio utility background service. Nov 2026 reports: ~640 KB/s continuous writes at idle, ~3.2 GB in under 2 h. Sources: wccftech.com/razer-audio-utility-wearing-down-ssds-3-2gb-io-write-bytes, profesionalreview.com 2026-11-28.",
+    "fixHint": "Uninstall the audio utility if you don't use 7.1 surround, or let Dysk lower its disk priority."
+  },
+  {
+    "exeName": "RazerAppEngine.exe",
+    "vendor": "Razer",
+    "notes": "Razer Synapse 4 / Chroma app engine (many instances). Reported continuous log writes. Source: insider.razer.com threads 52015, 89612.",
+    "fixHint": "Close Synapse when not configuring devices; on-board device memory keeps your settings."
+  },
+  {
+    "exeName": "Razer Central.exe",
+    "vendor": "Razer",
+    "notes": "Razer Central (Synapse 3). Continuous I/O writes reported. Source: insider.razer.com/razer-synapse-29/continuous-writes-to-disk-35926.",
+    "fixHint": "A manual Synapse update check reportedly stops it until next login."
+  },
+  {
+    "exeName": "Razer Synapse Service.exe",
+    "vendor": "Razer",
+    "notes": "Synapse 3 service. Writes hundreds of MB of logs, no option to disable logging. Source: insider.razer.com/razer-synapse-29/synapse-constantly-writes-logs-to-disk-39348.",
+    "fixHint": null
+  },
+  {
+    "exeName": "atieclxx.exe",
+    "vendor": "AMD",
+    "notes": "AMD External Events client (Adrenalin). Constant idle SSD writes, acknowledged by AMD; fix stated for Adrenalin 26.11.1. Sources: pcworld.com/article/3281207, wccftech.com/amd-acknowledges-radeon-driver-bug-causing-constant-ssd-writes-fix-in-the-works.",
+    "fixHint": "Update to AMD Adrenalin 26.11.1 or newer."
+  },
+  {
+    "exeName": "NVDisplay.Container.exe",
+    "vendor": "NVIDIA",
+    "notes": "NVIDIA Display Container LS service writing to a log file. Not acknowledged by NVIDIA. Disabling the service breaks NVIDIA Control Panel/App. Source: pureinfotech.com/?p=193831.",
+    "fixHint": "Don't disable the service; lowering its disk priority is safe."
+  },
+  {
+    "exeName": "nvcontainer.exe",
+    "vendor": "NVIDIA",
+    "notes": "NVIDIA container (NVIDIA App / telemetry incl. FrameView). Reported ~400 KB/s idle writes, up to 27 TB over drive life. Sources: wccftech.com/nvidia-gpu-drivers-nvcontainer-27tb-ssd-writes-disable-services, en.gamegpu.com.",
+    "fixHint": "Uninstalling the NVIDIA App (keeping the driver) reportedly stops it."
+  },
+  {
+    "exeName": "ArmouryCrate.Service.exe",
+    "vendor": "ASUS",
+    "notes": "ASUS Armoury Crate service. Lower-volume constant KB/s writes reported; exe name not independently verified. Source: forums.tomshardware.com thread 3876460.",
+    "fixHint": null
+  }
+]

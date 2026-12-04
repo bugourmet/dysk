@@ -4,5 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Dysk.Core.Tests" />
+    <EmbeddedResource Include="Rules\Presets\known-offenders.json" LogicalName="Dysk.Core.known-offenders.json" />
   </ItemGroup>
 </Project>
