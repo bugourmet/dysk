@@ -3,7 +3,19 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Alerts">
-  <Grid Margin="24">
+  <Grid Margin="24,8,24,16">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
     <ui:TextBlock FontTypography="Title" Text="Alerts" />
+    <TextBlock Grid.Row="1" Opacity="0.7" Margin="0,4,0,8" Text="Newest first. Alerts from the last minute appear after Dysk's next save (it writes to disk once a minute)." TextWrapping="Wrap" />
+    <DataGrid x:Name="AlertsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None"
+              MouseDoubleClick="Alerts_DoubleClick">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="When" Binding="{Binding When}" Width="150" />
+        <DataGridTextColumn Header="App" Binding="{Binding App}" Width="*" />
+        <DataGridTextColumn Header="What happened" Binding="{Binding Reason}" Width="3*" />
+        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="*" />
+        <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="2*" />
+      </DataGrid.Columns>
+    </DataGrid>
   </Grid>
 </Page>

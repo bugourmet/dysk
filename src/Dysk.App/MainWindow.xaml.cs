@@ -10,7 +10,7 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => RootNavigation.Navigate(typeof(Pages.DashboardPage));
+        Loaded += (_, _) => RootNavigation.Navigate(App.OpenRulesAfterOnboarding ? typeof(Pages.RulesPage) : typeof(Pages.DashboardPage));
         AppServices.Monitor.CollectorStateChanged += (s, reason) => Dispatcher.BeginInvoke(() => ShowFault(s, reason));
         ShowFault(AppServices.Monitor.Collector.State, AppServices.Monitor.Collector.FaultReason);
     }

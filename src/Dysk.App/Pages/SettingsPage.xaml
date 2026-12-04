@@ -3,7 +3,46 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Settings">
-  <Grid Margin="24">
-    <ui:TextBlock FontTypography="Title" Text="Settings" />
-  </Grid>
+  <ScrollViewer>
+    <StackPanel Margin="24,8,24,16" MaxWidth="720" HorizontalAlignment="Left">
+      <ui:TextBlock FontTypography="Title" Text="Settings" />
+      <ui:CardControl Margin="0,12,0,0" Header="Start with Windows" Icon="{ui:SymbolIcon Power24}">
+        <ui:ToggleSwitch x:Name="AutostartToggle" Click="Autostart_Click" />
+      </ui:CardControl>
+      <ui:CardControl Margin="0,8,0,0" Header="Keep history for (days, 7–365)" Icon="{ui:SymbolIcon History24}">
+        <ui:TextBox x:Name="RetentionBox" Width="90" LostFocus="Retention_LostFocus" />
+      </ui:CardControl>
+      <ui:CardControl Margin="0,8,0,0" Header="Theme" Icon="{ui:SymbolIcon DarkTheme24}">
+        <ComboBox x:Name="ThemeBox" Width="140" SelectionChanged="Theme_Changed">
+          <ComboBoxItem Content="System" Tag="System" />
+          <ComboBoxItem Content="Light" Tag="Light" />
+          <ComboBoxItem Content="Dark" Tag="Dark" />
+        </ComboBox>
+      </ui:CardControl>
+
+      <TextBlock Margin="0,20,0,4" FontWeight="SemiBold" Text="Rated endurance (TBW) per drive" />
+      <TextBlock Opacity="0.7" TextWrapping="Wrap" Text="Find it on the drive's spec sheet. Dysk then shows how much of it is used." />
+      <ItemsControl x:Name="DrivesList" Margin="0,6,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid Margin="0,4">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+              <ui:TextBox Grid.Column="1" Text="{Binding Tbw, UpdateSourceTrigger=LostFocus}" PlaceholderText="TBW" LostFocus="Tbw_LostFocus" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Margin="0,20,0,4" FontWeight="SemiBold" Text="Throttled apps" />
+      <TextBlock x:Name="PersistentText" Opacity="0.8" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <ui:Button Content="Undo all priority changes and caps" Click="ClearPersistent_Click" />
+        <ui:Button Content="Open data folder" Margin="8,0,0,0" Click="OpenData_Click" />
+      </StackPanel>
+      <TextBlock x:Name="StatusText" Margin="0,12,0,0" Opacity="0.8" TextWrapping="Wrap" />
+      <TextBlock Margin="0,24,0,0" Opacity="0.5" FontSize="12" TextWrapping="Wrap"
+                 Text="Dysk is free, open-source software (MIT). It never connects to the internet." />
+    </StackPanel>
+  </ScrollViewer>
 </Page>

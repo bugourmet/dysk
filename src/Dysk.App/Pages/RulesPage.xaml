@@ -3,7 +3,48 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Rules">
-  <Grid Margin="24">
-    <ui:TextBlock FontTypography="Title" Text="Rules" />
+  <Grid Margin="24,8,24,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <ui:TextBlock Grid.Row="0" FontTypography="Title" Text="Rules" />
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,8">
+      <TextBlock VerticalAlignment="Center" Text="Preset" Margin="0,0,8,0" />
+      <ComboBox x:Name="PresetBox" Width="200" SelectionChanged="Preset_Changed">
+        <ComboBoxItem Content="Relaxed" Tag="Relaxed" />
+        <ComboBoxItem Content="Balanced" Tag="Balanced" />
+        <ComboBoxItem Content="Strict — SSD guardian" Tag="Strict" />
+        <ComboBoxItem Content="Custom" Tag="Custom" />
+      </ComboBox>
+      <ui:Button Content="Add rule" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Margin="16,0,0,0" Click="Add_Click" />
+      <ui:Button Content="Import…" Margin="8,0,0,0" Click="Import_Click" />
+      <ui:Button Content="Export…" Margin="8,0,0,0" Click="Export_Click" />
+    </StackPanel>
+    <ui:InfoBar x:Name="ErrorBar" Grid.Row="2" Severity="Error" Title="Not saved" IsOpen="False" Margin="0,0,0,8" />
+    <DataGrid x:Name="RulesGrid" Grid.Row="3" AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="None"
+              CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MouseDoubleClick="Edit_Click">
+      <DataGrid.Columns>
+        <DataGridTemplateColumn Header="On" Width="60">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" Tag="{Binding Id}" Click="Enabled_Click" HorizontalAlignment="Center" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="Rule" Binding="{Binding Name}" Width="3*" IsReadOnly="True" />
+        <DataGridTextColumn Header="Applies to" Binding="{Binding Match.Pattern, TargetNullValue='any app'}" Width="2*" IsReadOnly="True" />
+        <DataGridTextColumn Header="Action" Binding="{Binding Action.Kind}" Width="*" IsReadOnly="True" />
+        <DataGridTemplateColumn Width="150">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Edit" Tag="{Binding Id}" Click="EditRow_Click" Margin="0,0,6,0" />
+                <ui:Button Content="Delete" Tag="{Binding Id}" Click="Delete_Click" />
+              </StackPanel>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
   </Grid>
 </Page>

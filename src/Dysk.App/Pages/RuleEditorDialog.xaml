@@ -1,0 +1,64 @@
+<ui:FluentWindow x:Class="Dysk.App.Pages.RuleEditorDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Edit rule" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24,0,24,20">
+    <ui:TitleBar Title="Edit rule" ShowMaximize="False" ShowMinimize="False" />
+    <TextBlock Text="Name" Margin="0,8,0,4" />
+    <ui:TextBox x:Name="NameBox" />
+
+    <TextBlock Text="Applies to" Margin="0,12,0,4" />
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+      <ComboBox x:Name="MatchBox" SelectionChanged="Match_Changed">
+        <ComboBoxItem Content="Any app" Tag="Any" />
+        <ComboBoxItem Content="Exe file name" Tag="Name" />
+        <ComboBoxItem Content="Pattern (* and ?)" Tag="Glob" />
+        <ComboBoxItem Content="Exact path" Tag="ExactPath" />
+      </ComboBox>
+      <ui:TextBox x:Name="PatternBox" Grid.Column="2" PlaceholderText="e.g. RzAppEngine.exe" />
+    </Grid>
+
+    <TextBlock Text="When it" Margin="0,12,0,4" />
+    <ComboBox x:Name="DirectionBox" Width="170" HorizontalAlignment="Left">
+      <ComboBoxItem Content="writes" Tag="Write" />
+      <ComboBoxItem Content="reads" Tag="Read" />
+    </ComboBox>
+    <Grid Margin="0,8,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="faster than (MB/s)" Opacity="0.7" /><ui:TextBox x:Name="RateBox" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="for at least (min)" Opacity="0.7" /><ui:TextBox x:Name="SustainBox" /></StackPanel>
+      <StackPanel Grid.Column="4"><TextBlock Text="or over (GB / 24 h)" Opacity="0.7" /><ui:TextBox x:Name="GbBox" /></StackPanel>
+    </Grid>
+    <TextBlock Opacity="0.6" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+               Text="Leave a field empty to ignore it. If you fill both the rate and the 24 h total, both must be exceeded." />
+    <CheckBox x:Name="IdleBox" Content="Only while I'm away (no input for 5 min)" Margin="0,8,0,0" />
+
+    <TextBlock Text="Then" Margin="0,12,0,4" />
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+      <ComboBox x:Name="ActionBox" SelectionChanged="Action_Changed">
+        <ComboBoxItem Content="Alert me" Tag="Alert" />
+        <ComboBoxItem Content="Lower its disk priority" Tag="LowerIoPriority" />
+        <ComboBoxItem x:Name="CapItem" Content="Cap its disk speed" Tag="CapRate" />
+        <ComboBoxItem Content="Suspend it" Tag="Suspend" />
+        <ComboBoxItem Content="End it" Tag="Kill" />
+        <ComboBoxItem Content="Never alert (allow)" Tag="Ignore" />
+      </ComboBox>
+      <ui:TextBox x:Name="CapBox" Grid.Column="2" PlaceholderText="cap in MB/s" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+      <TextBlock VerticalAlignment="Center" Text="Don't repeat for (min)" Margin="0,0,8,0" />
+      <ui:TextBox x:Name="CooldownBox" Width="90" />
+      <CheckBox x:Name="EnabledBox" Content="Enabled" Margin="24,0,0,0" />
+    </StackPanel>
+
+    <TextBlock x:Name="ErrorsText" Foreground="#E05050" TextWrapping="Wrap" Margin="0,12,0,0" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <ui:Button Content="Cancel" Margin="0,0,8,0" Click="Cancel_Click" />
+      <ui:Button Content="Save" Appearance="Primary" Click="Save_Click" />
+    </StackPanel>
+  </StackPanel>
+</ui:FluentWindow>
