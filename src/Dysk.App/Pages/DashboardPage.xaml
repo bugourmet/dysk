@@ -52,12 +52,12 @@
     <DataGrid x:Name="Grid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
               SelectionMode="Single" CanUserSortColumns="False" MouseDoubleClick="Grid_DoubleClick" GridLinesVisibility="None">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="App" Binding="{Binding Name}" Width="2*" />
-        <DataGridTextColumn Header="Writing now" Binding="{Binding WriteText}" Width="*" />
-        <DataGridTextColumn Header="Reading now" Binding="{Binding ReadText}" Width="*" />
-        <DataGridTextColumn Header="Written, 24 h" Binding="{Binding Last24hText}" Width="*" />
-        <DataGridTextColumn Header="At this pace" Binding="{Binding ProjectedText}" Width="*" />
-        <DataGridTextColumn Header="Path" Binding="{Binding ExePath}" Width="3*" />
+        <DataGridTextColumn Header="App" Binding="{Binding Name}" Width="2*" MinWidth="150" />
+        <DataGridTextColumn Header="Writing now" Binding="{Binding WriteText}" Width="*" MinWidth="118" />
+        <DataGridTextColumn Header="Reading now" Binding="{Binding ReadText}" Width="*" MinWidth="118" />
+        <DataGridTextColumn Header="Written, 24 h" Binding="{Binding Last24hText}" Width="*" MinWidth="118" />
+        <DataGridTextColumn Header="At this pace" Binding="{Binding ProjectedText}" Width="*" MinWidth="118" />
+        <DataGridTextColumn Header="Path" Binding="{Binding ExePath}" Width="3*" MinWidth="120" />
       </DataGrid.Columns>
     </DataGrid>
   </Grid>

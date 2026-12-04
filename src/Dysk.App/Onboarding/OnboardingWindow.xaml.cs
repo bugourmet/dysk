@@ -15,11 +15,7 @@ public partial class OnboardingWindow : FluentWindow
         _vm = vm;
         PresetList.ItemsSource = vm.Presets;
         AutostartToggle.IsChecked = vm.Autostart;
-        Loaded += (_, _) =>
-        {
-            foreach (var rb in FindRadios(PresetList)) rb.IsChecked = (PresetKind)rb.Tag == vm.Selected;
-            Render();
-        };
+        Loaded += (_, _) => Render();
     }
 
     public bool Finished { get; private set; }
@@ -44,6 +40,12 @@ public partial class OnboardingWindow : FluentWindow
         Step2.Visibility = _vm.Step == 2 ? Visibility.Visible : Visibility.Collapsed;
         BackButton.IsEnabled = !_vm.IsFirstStep;
         NextButton.Content = _vm.IsLastStep ? "Finish" : "Next";
+        if (_vm.Step == 1)
+        {
+            // Radios only exist once the step is visible and laid out.
+            Step1.UpdateLayout();
+            foreach (var rb in FindRadios(PresetList)) rb.IsChecked = (PresetKind)rb.Tag == _vm.Selected;
+        }
     }
 
     private static IEnumerable<RadioButton> FindRadios(DependencyObject root)

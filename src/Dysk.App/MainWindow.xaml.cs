@@ -10,6 +10,10 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+        // Fit small or portrait screens.
+        var area = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(Width, area.Width - 40));
+        Height = Math.Max(MinHeight, Math.Min(Height, area.Height - 40));
         Loaded += (_, _) => RootNavigation.Navigate(App.OpenRulesAfterOnboarding ? typeof(Pages.RulesPage) : typeof(Pages.DashboardPage));
         AppServices.Monitor.CollectorStateChanged += (s, reason) => Dispatcher.BeginInvoke(() => ShowFault(s, reason));
         ShowFault(AppServices.Monitor.Collector.State, AppServices.Monitor.Collector.FaultReason);
