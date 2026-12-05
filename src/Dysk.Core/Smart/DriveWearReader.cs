@@ -48,7 +48,7 @@ public sealed partial class DriveWearReader : IDriveWearReader
                 }
                 else
                 {
-                    list.Add(ReadAta(path, n, id, model));
+                    list.Add(ReadAta(path, n, id, model, IncursSeekPenalty(query)));
                 }
             }
             catch (Exception e)
@@ -101,14 +101,14 @@ public sealed partial class DriveWearReader : IDriveWearReader
     /// SATA: SMART attributes 241/246 via ATA pass-through, then ATA Device Statistics (sectors written),
     /// then the legacy SMART IOCTL. Errors are kept so the UI can say why a drive is unavailable.
     /// </summary>
-    private static DriveWear ReadAta(string path, int n, string id, string model)
+    private static DriveWear ReadAta(string path, int n, string id, string model, bool isHdd)
     {
         using var rw = Open(path, GenericRead | GenericWrite);
         if (rw.IsInvalid)
         {
             var err = Marshal.GetLastPInvokeError();
-            return new DriveWear(id, model, false, null, err == 5
-                ? "SMART data not available: Dysk is not running as administrator."
+            return new DriveWear(id, model, false, null, isHdd ? NoTotalMessage(true, false, [])
+                : err == 5 ? "SMART data not available: Dysk is not running as administrator."
                 : $"SMART data not available: cannot open the drive (error {err}).");
         }
 
@@ -125,9 +125,22 @@ public sealed partial class DriveWearReader : IDriveWearReader
         if (stats is not null && DeviceStatisticsParser.LogicalSectorsWrittenToTB(stats) is { } tb2)
             return new DriveWear(id, model, false, tb2, null);
 
-        return new DriveWear(id, model, false, null, gotSmart || stats is not null
-            ? "This drive does not report total bytes written."
-            : $"SMART data not available (the drive controller, e.g. USB or RAID, may hide it; {string.Join(", ", errors.Distinct())}).");
+        return new DriveWear(id, model, false, null, NoTotalMessage(isHdd, gotSmart || stats is not null, errors));
+    }
+
+    /// <summary>Why a drive has no lifetime-writes figure. Hard drives have no write-endurance (TBW) limit.</summary>
+    public static string NoTotalMessage(bool isHdd, bool readable, IReadOnlyList<string> errors) =>
+        isHdd ? "Hard drive: write wear doesn't apply (no TBW limit)."
+        : readable ? "This drive does not report total bytes written."
+        : $"SMART data not available (the drive controller, e.g. USB or RAID, may hide it; {string.Join(", ", errors.Distinct())}).";
+
+    /// <summary>StorageDeviceSeekPenaltyProperty (7) → DEVICE_SEEK_PENALTY_DESCRIPTOR.IncursSeekPenalty @8. True = spinning disk.</summary>
+    private static bool IncursSeekPenalty(SafeFileHandle h)
+    {
+        var input = new byte[12];
+        BinaryPrimitives.WriteInt32LittleEndian(input, 7);
+        var output = new byte[12];
+        return DeviceIoControl(h, IoctlStorageQueryProperty, input, input.Length, output, output.Length, out var n, 0) && n >= 9 && output[8] != 0;
     }
 
     // ATA task file: Features, SectorCount, LBA low, LBA mid, LBA high, Device, Command, reserved.

@@ -5,9 +5,13 @@ using Dysk.Core.Rules;
 
 namespace Dysk.Core.Collection;
 
-public sealed record CollectorOptions(int Capacity = 65536, TimeSpan? RetryDelay = null)
+/// <param name="SpillBytes">Current size of the session's real-time backup file (ETW spills there when Dysk falls
+/// behind). Null disables the spill watchdog.</param>
+public sealed record CollectorOptions(int Capacity = 65536, TimeSpan? RetryDelay = null, Func<long>? SpillBytes = null,
+    long SpillGrowthLimit = 32L * 1024 * 1024, TimeSpan? SpillCheckEvery = null)
 {
     public TimeSpan Retry => RetryDelay ?? TimeSpan.FromSeconds(30);
+    public TimeSpan SpillInterval => SpillCheckEvery ?? TimeSpan.FromSeconds(10);
 }
 
 /// <summary>
@@ -28,6 +32,9 @@ public sealed class KernelIoCollector : IIoEventSource
     private readonly Task _consumer;
     private ITraceSession? _session;
     private IDisposable? _retry;
+    private IDisposable? _spillCheck;
+    private long? _lastSpill;
+    private long _spillRestarts;
     private long _dropped;
     private bool _disposed;
 
@@ -44,8 +51,14 @@ public sealed class KernelIoCollector : IIoEventSource
         _consumer = Task.Factory.StartNew(Consume, TaskCreationOptions.LongRunning);
     }
 
-    public static KernelIoCollector CreateDefault() =>
-        new(() => new TraceEventKernelSession(), SystemClock.Instance, TimerScheduler.Instance, ProcessQuery.TryGetImagePath, new CollectorOptions());
+    public static KernelIoCollector CreateDefault(string sessionName = TraceEventKernelSession.DefaultName) =>
+        new(() => new TraceEventKernelSession(sessionName), SystemClock.Instance, TimerScheduler.Instance, ProcessQuery.TryGetImagePath,
+            new CollectorOptions(SpillBytes: () => TraceEventKernelSession.SpillFileBytes(sessionName)));
+
+    /// <summary>Times the session was restarted because ETW was spilling events to disk.</summary>
+    public long SpillRestarts => Interlocked.Read(ref _spillRestarts);
+
+    public event Action? SpillRestarted;
 
     public CollectorState State { get; private set; } = CollectorState.Stopped;
     public string? FaultReason { get; private set; }
@@ -68,6 +81,7 @@ public sealed class KernelIoCollector : IIoEventSource
             catch (Exception e) { FaultLocked(e.Message); return; }
             _session = session;
             SetState(CollectorState.Running, null);
+            ScheduleSpillCheck();
         }
 
         var thread = new Thread(() => RunSession(session)) { IsBackground = true, Name = "Dysk ETW" };
@@ -91,6 +105,40 @@ public sealed class KernelIoCollector : IIoEventSource
             _session = null;
             FaultLocked(reason);
         }
+    }
+
+    private void ScheduleSpillCheck()
+    {
+        if (_options.SpillBytes is null) return;
+        _spillCheck?.Dispose();
+        _spillCheck = _scheduler.Schedule(_options.SpillInterval, CheckSpill);
+    }
+
+    /// <summary>
+    /// ETW writes events it can't deliver in time to RtBackup\EtwRT&lt;session&gt;.etl, and those writes produce more
+    /// file events. If the file grows fast, restart the session so Dysk never becomes the heavy writer it reports on.
+    /// </summary>
+    private void CheckSpill()
+    {
+        long size;
+        try { size = _options.SpillBytes!(); } catch { size = 0; }
+
+        ITraceSession? old = null;
+        lock (_gate)
+        {
+            if (_disposed || State != CollectorState.Running) return;
+            bool spilling = _lastSpill is { } last && size - last > _options.SpillGrowthLimit;
+            _lastSpill = size;
+            if (!spilling) { ScheduleSpillCheck(); return; }
+            old = _session;
+            _session = null;
+            _lastSpill = null;
+            State = CollectorState.Stopped;
+            Interlocked.Increment(ref _spillRestarts);
+        }
+        old?.Dispose();
+        SpillRestarted?.Invoke();
+        Start();
     }
 
     private void FaultLocked(string reason)
@@ -140,6 +188,7 @@ public sealed class KernelIoCollector : IIoEventSource
             if (_disposed) return;
             _disposed = true;
             _retry?.Dispose();
+            _spillCheck?.Dispose();
             _session?.Dispose();
             _session = null;
             if (State != CollectorState.Stopped) SetState(CollectorState.Stopped, null);

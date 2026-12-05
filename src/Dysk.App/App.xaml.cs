@@ -45,6 +45,8 @@ public partial class App : Application
         var monitor = DyskMonitor.CreateDefault(new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays));
         AppServices.Monitor = monitor;
         if (AppServices.Settings.ActivityLog) monitor.ActivityLog = new ActivityLog(DataPaths.Activity);
+        if (monitor.Collector is Dysk.Core.Collection.KernelIoCollector kc)
+            kc.SpillRestarted += () => Log.Warning("ETW was spilling events to disk (Dysk fell behind); trace session restarted ({Count} so far)", kc.SpillRestarts);
 
         var load = monitor.Rules.Load();
         if (!load.Ok)

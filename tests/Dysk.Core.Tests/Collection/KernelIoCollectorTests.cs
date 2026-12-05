@@ -183,4 +183,65 @@ public sealed class KernelIoCollectorTests
         Assert.Equal(15, c.DroppedEvents);
         gate.Set();
     }
+
+    private const long MB = 1024 * 1024;
+
+    private (KernelIoCollector C, Func<int> Sessions) MakeWithSpill(Func<long> spillBytes)
+    {
+        int sessions = 0;
+        var c = new KernelIoCollector(() => { sessions++; return new FakeSession(); }, SystemClock.Instance, _scheduler, pid => null,
+            new CollectorOptions(SpillBytes: spillBytes));
+        return (c, () => sessions);
+    }
+
+    private Action NextSpillCheck()
+    {
+        var check = _scheduler.Scheduled.Last(x => x.Delay == TimeSpan.FromSeconds(10));
+        _scheduler.Scheduled.Remove(check);
+        return check.Action;
+    }
+
+    [Fact]
+    public void Spill_file_growing_fast_restarts_session()
+    {
+        long size = 5 * MB;
+        var (c, sessions) = MakeWithSpill(() => size);
+        using var _ = c;
+        long restarts = 0;
+        c.SpillRestarted += () => restarts++;
+        c.Start();
+
+        NextSpillCheck()();               // baseline
+        Assert.Equal(1, sessions());
+        size += 40 * MB;
+        NextSpillCheck()();               // grew 40 MB in one interval
+
+        Assert.Equal(2, sessions());
+        Assert.Equal(1, c.SpillRestarts);
+        Assert.Equal(1, restarts);
+        Assert.Equal(CollectorState.Running, c.State);
+    }
+
+    [Fact]
+    public void Small_or_no_spill_growth_keeps_session()
+    {
+        long size = 0;
+        var (c, sessions) = MakeWithSpill(() => size);
+        using var _ = c;
+        c.Start();
+        NextSpillCheck()();
+        size += 4 * MB;
+        NextSpillCheck()();
+        NextSpillCheck()();
+        Assert.Equal(1, sessions());
+        Assert.Equal(0, c.SpillRestarts);
+    }
+
+    [Fact]
+    public void No_spill_probe_means_no_spill_checks()
+    {
+        using var c = Make(() => new FakeSession());
+        c.Start();
+        Assert.DoesNotContain(_scheduler.Scheduled, x => x.Delay == TimeSpan.FromSeconds(10));
+    }
 }

@@ -13,24 +13,27 @@ namespace Dysk.Core.Collection;
 /// </summary>
 public sealed class TraceEventKernelSession : ITraceSession
 {
-    public const string SessionName = "Dysk-Kernel";
+    public const string DefaultName = "Dysk-Kernel";
+    private readonly string _name;
     private TraceEventSession? _session;
 
-    public TraceEventKernelSession()
+    /// <param name="name">Session name; the probe tool uses its own so it never stops the app's session.</param>
+    public TraceEventKernelSession(string name = DefaultName)
     {
+        _name = name;
         if (TraceEventSession.IsElevated() != true)
             throw new UnauthorizedAccessException("Dysk needs to run as administrator to read disk activity.");
     }
 
     public void Run(ITraceSink sink)
     {
-        using var s = new TraceEventSession(SessionName) { StopOnDispose = true };
+        using var s = new TraceEventSession(_name) { StopOnDispose = true };
         _session = s;
         s.EnableKernelProvider(
             KernelTraceEventParser.Keywords.Process |
             KernelTraceEventParser.Keywords.DiskIO |
-            KernelTraceEventParser.Keywords.FileIOInit |
-            KernelTraceEventParser.Keywords.FileIO);
+            KernelTraceEventParser.Keywords.FileIOInit |   // read/write requests (+ create, for file names)
+            KernelTraceEventParser.Keywords.DiskFileIO);   // file name rundown; low volume. No FileIO: completion events double the volume and aren't used.
 
         var k = s.Source.Kernel;
         void Started(ProcessTraceData d)
@@ -50,4 +53,15 @@ public sealed class TraceEventKernelSession : ITraceSession
     }
 
     public void Dispose() => _session?.Dispose();
+
+    /// <summary>Size of %windir%\System32\LogFiles\WMI\RtBackup\EtwRT&lt;name&gt;.etl, 0 if absent.</summary>
+    public static long SpillFileBytes(string name)
+    {
+        try
+        {
+            var f = new FileInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "LogFiles", "WMI", "RtBackup", $"EtwRT{name}.etl"));
+            return f.Exists ? f.Length : 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+    }
 }

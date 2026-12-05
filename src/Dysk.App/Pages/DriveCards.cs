@@ -12,7 +12,7 @@ public static class DriveCards
     public static DriveCard Build(DriveWear wear, IReadOnlyList<DriveWearSample> history, double? ratedTbw, DateTimeOffset now)
     {
         if (wear.TotalWrittenTB is not { } tb)
-            return new DriveCard(wear.DriveId, wear.Model, $"Unavailable: {wear.Unavailable}", null, null);
+            return new DriveCard(wear.DriveId, wear.Model, wear.Unavailable ?? "Not available.", null, null);
 
         string? delta = null;
         var baseline = history.Where(h => h.At >= now - TimeSpan.FromHours(25) && h.At <= now - TimeSpan.FromHours(1))

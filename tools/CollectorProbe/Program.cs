@@ -14,7 +14,9 @@ if (args.Length == 1 && args[0] == "--smart")
 
 int seconds = args.Length == 2 && args[0] == "--seconds" ? int.Parse(args[1]) : 60;
 var agg = new IoAggregator(SystemClock.Instance);
-using var collector = KernelIoCollector.CreateDefault();
+const string Session = "Dysk-Probe"; // own name: never stops a running Dysk's session
+using var collector = KernelIoCollector.CreateDefault(Session);
+collector.SpillRestarted += () => Console.WriteLine("!! ETW was spilling to disk; session restarted");
 collector.Io += agg.Add;
 collector.Started += agg.ProcessStarted;
 collector.Stopped += agg.ProcessStopped;
@@ -26,7 +28,7 @@ for (int t = 0; t < seconds; t += 5)
 {
     Thread.Sleep(window);
     var now = SystemClock.Instance.UtcNow;
-    Console.WriteLine($"--- {DateTime.Now:T}  dropped={collector.DroppedEvents}");
+    Console.WriteLine($"--- {DateTime.Now:T}  dropped={collector.DroppedEvents}  spill={F(TraceEventKernelSession.SpillFileBytes(Session) / 1048576.0)} MB  restarts={collector.SpillRestarts}");
     foreach (var d in agg.PhysicalDisks())
         Console.WriteLine($"  disk {d}: physical write {F(agg.PhysicalMBps(d, IoDirection.Write, window))} MB/s, read {F(agg.PhysicalMBps(d, IoDirection.Read, window))} MB/s");
     foreach (var s in agg.Snapshot().OrderByDescending(s => s.AverageMBps(IoDirection.Write, window, now)).Take(10))

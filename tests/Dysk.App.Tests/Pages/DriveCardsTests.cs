@@ -25,7 +25,7 @@ public sealed class DriveCardsTests
     public void Unavailable_drive_shows_reason()
     {
         var card = DriveCards.Build(new DriveWear("disk1", "WD Blue", false, null, "needs admin"), [], null, Now);
-        Assert.Equal("Unavailable: needs admin", card.Written);
+        Assert.Equal("needs admin", card.Written);
         Assert.Null(card.Delta);
         Assert.Null(card.Rated);
     }
