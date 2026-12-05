@@ -23,7 +23,7 @@ Some writers show up only as `System` (a kernel driver), so Dysk can't match the
 
 ```json
 {
-  "pattern": "*\Vendor\Logs\*",
+  "pattern": "*\\Vendor\\Logs\\*",
   "name": "Vendor driver logs",
   "vendor": "Vendor",
   "notes": "What writes there and how much, with a source link.",
