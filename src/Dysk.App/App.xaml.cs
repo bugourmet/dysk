@@ -21,10 +21,10 @@ public partial class App : Application
         base.OnStartup(e);
         bool startHidden = e.Args.Contains("--tray");
 
-        _single = new SingleInstance();
+        _single = new SingleInstance(Environment.GetEnvironmentVariable("DYSK_DATA_DIR"));
         if (!_single.IsFirst)
         {
-            SingleInstance.SignalFirst();
+            _single.SignalFirst();
             Shutdown();
             return;
         }
@@ -44,6 +44,7 @@ public partial class App : Application
 
         var monitor = DyskMonitor.CreateDefault(new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays));
         AppServices.Monitor = monitor;
+        if (AppServices.Settings.ActivityLog) monitor.ActivityLog = new ActivityLog(DataPaths.Activity);
 
         var load = monitor.Rules.Load();
         if (!load.Ok)
@@ -97,6 +98,9 @@ public partial class App : Application
         return w.Finished;
     }
 
+    /// <summary>Same blue as the dashboard chart.</summary>
+    public static readonly System.Windows.Media.Color Accent = System.Windows.Media.Color.FromRgb(0x4C, 0xA3, 0xF5);
+
     public static void ApplyTheme(string theme)
     {
         switch (theme)
@@ -105,6 +109,7 @@ public partial class App : Application
             case "Dark": ApplicationThemeManager.Apply(ApplicationTheme.Dark); break;
             default: ApplicationThemeManager.ApplySystemTheme(); break;
         }
+        ApplicationAccentColorManager.Apply(Accent, ApplicationThemeManager.GetAppTheme());
     }
 
     public static void ShowMain()

@@ -33,7 +33,8 @@ public sealed partial class ProcessRow : ObservableObject
 /// <summary>Live process table + physical disk history. Rows are updated in place so the grid keeps selection and scroll.</summary>
 public sealed partial class DashboardViewModel(Func<IEnumerable<IExeStats>> live, Func<DateTimeOffset> now, Func<double> physicalWriteMBps) : ObservableObject
 {
-    public const int HistoryLength = 600; // 10 min at 1 s
+    private TimeSpan _sampleInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _chartSpan = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan RateWindow = TimeSpan.FromSeconds(5);
     private readonly List<double> _history = [];
 
@@ -45,6 +46,26 @@ public sealed partial class DashboardViewModel(Func<IEnumerable<IExeStats>> live
 
     public event Action? HistoryChanged;
 
+    /// <summary>How often Refresh is called; with ChartSpan sets how many samples the chart keeps.</summary>
+    public TimeSpan SampleInterval
+    {
+        get => _sampleInterval;
+        set { _sampleInterval = value; TrimHistory(); }
+    }
+
+    public TimeSpan ChartSpan
+    {
+        get => _chartSpan;
+        set { _chartSpan = value; TrimHistory(); }
+    }
+
+    public int HistoryLength => Math.Max(2, (int)Math.Round(_chartSpan / _sampleInterval));
+
+    private void TrimHistory()
+    {
+        if (_history.Count > HistoryLength) _history.RemoveRange(0, _history.Count - HistoryLength);
+    }
+
     public void Refresh()
     {
         var t = now();
@@ -55,10 +76,11 @@ public sealed partial class DashboardViewModel(Func<IEnumerable<IExeStats>> live
                 W = s.AverageMBps(IoDirection.Write, RateWindow, t),
                 R = s.AverageMBps(IoDirection.Read, RateWindow, t),
                 Gb = s.TotalGB(IoDirection.Write, TimeSpan.FromHours(24), t),
+                ReadGb = s.TotalGB(IoDirection.Read, TimeSpan.FromHours(24), t),
                 Critical = CriticalProcesses.IsCritical(s.ExePath, s.LiveProcesses.Select(p => p.Pid)),
                 Count = s.LiveProcesses.Count,
             })
-            .Where(x => x.W > 0.001 || x.R > 0.001 || x.Gb > 0.0001)
+            .Where(x => x.W > 0.001 || x.R > 0.001 || x.Gb > 0.0001 || x.ReadGb > 0.0001) // anything in the last 24 h
             .ToList();
 
         var sorted = SortBy switch
@@ -88,7 +110,7 @@ public sealed partial class DashboardViewModel(Func<IEnumerable<IExeStats>> live
         var disk = physicalWriteMBps();
         DiskNow = Formatting.Rate(disk);
         _history.Add(disk);
-        if (_history.Count > HistoryLength) _history.RemoveRange(0, _history.Count - HistoryLength);
+        TrimHistory();
         HistoryChanged?.Invoke();
     }
 

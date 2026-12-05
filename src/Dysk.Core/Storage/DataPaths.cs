@@ -15,4 +15,5 @@ public static class DataPaths
     public static string Settings => Path.Combine(Root, "settings.json");
     public static string Rules => Path.Combine(Root, "rules.json");
     public static string Logs => Path.Combine(Root, "logs");
+    public static string Activity => Path.Combine(Root, "activity");
 }

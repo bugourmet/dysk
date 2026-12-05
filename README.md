@@ -68,6 +68,8 @@ If the file is broken, Dysk keeps the last good rules, renames the bad file to `
 - **Per drive:** kernel disk I/O events. These are what *actually reached* the disk. Windows often credits cached writes to "System" here, which is why rules use the per-app numbers.
 - **Drive wear:** NVMe health log "Data Units Written", or SATA SMART attribute 241/246. Vendors differ, so treat SATA values as approximate.
 - Dysk keeps 90 days of per-minute history in `%LocalAppData%\Dysk\dysk.db` and writes to disk once a minute, so its own wear is negligible.
+- Optional (off by default, Settings → *Log app disk activity*): a per-minute CSV of what each app read and wrote, one file per day in `%LocalAppData%\Dyskctivity`.
+- SATA drives: Dysk reads SMART attribute 241/246, or the drive's *Device Statistics* log when 241 is missing (common on HDDs).
 
 ## Build
 

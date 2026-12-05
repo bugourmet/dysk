@@ -35,7 +35,7 @@ public partial class RuleEditorDialog : FluentWindow
     private static void Select(ComboBox box, string tag) =>
         box.SelectedItem = box.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == tag);
 
-    private static string TagOf(ComboBox box) => (string)((ComboBoxItem)box.SelectedItem).Tag;
+    private static string? TagOf(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag as string;
 
     private static string F(double? v) => v?.ToString("0.###", CultureInfo.CurrentCulture) ?? "";
 
@@ -62,14 +62,14 @@ public partial class RuleEditorDialog : FluentWindow
     {
         var errors = new List<string>();
         _m.Name = NameBox.Text;
-        _m.MatchKind = Enum.Parse<MatchKind>(TagOf(MatchBox));
+        _m.MatchKind = Enum.Parse<MatchKind>(TagOf(MatchBox)!);
         _m.Pattern = PatternBox.Text;
-        _m.Direction = Enum.Parse<IoDirection>(TagOf(DirectionBox));
+        _m.Direction = Enum.Parse<IoDirection>(TagOf(DirectionBox)!);
         _m.RateMBps = P(RateBox.Text, errors, "rate");
         _m.SustainedMinutes = P(SustainBox.Text, errors, "minutes");
         _m.WindowGB = P(GbBox.Text, errors, "GB");
         _m.OnlyWhenIdle = IdleBox.IsChecked == true;
-        _m.ActionKind = Enum.Parse<ActionKind>(TagOf(ActionBox));
+        _m.ActionKind = Enum.Parse<ActionKind>(TagOf(ActionBox)!);
         _m.CapMBps = P(CapBox.Text, errors, "cap");
         _m.CooldownMinutes = P(CooldownBox.Text, errors, "repeat") ?? 60;
         _m.Enabled = EnabledBox.IsChecked == true;

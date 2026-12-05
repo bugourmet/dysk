@@ -10,10 +10,15 @@ public sealed class AppSettings
     /// <summary>System, Light or Dark.</summary>
     public string Theme { get; set; } = "System";
     public Dictionary<string, double> RatedTbwByDrive { get; set; } = new();
+    public int RefreshSeconds { get; set; } = 1;
+    public int ChartMinutes { get; set; } = 10;
+    public bool ActivityLog { get; set; }
 }
 
 public sealed class SettingsStore(string path)
 {
+    public static readonly int[] RefreshChoices = [1, 2, 5];
+    public static readonly int[] ChartChoices = [1, 5, 10, 30];
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public AppSettings Load()
@@ -42,6 +47,8 @@ public sealed class SettingsStore(string path)
         s.RetentionDays = Math.Clamp(s.RetentionDays, 7, 365);
         s.RatedTbwByDrive ??= new();
         if (s.Theme is not ("System" or "Light" or "Dark")) s.Theme = "System";
+        if (!RefreshChoices.Contains(s.RefreshSeconds)) s.RefreshSeconds = 1;
+        if (!ChartChoices.Contains(s.ChartMinutes)) s.ChartMinutes = 10;
         return s;
     }
 }

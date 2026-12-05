@@ -227,4 +227,22 @@ public sealed class DyskMonitorTests : IDisposable
         _mon.Flush();
         Assert.Empty(_db.Rollups(Hog, T0.AddDays(-101), T0));
     }
+
+    [Fact]
+    public void Flush_appends_rollups_to_activity_log_only_when_enabled()
+    {
+        _mon.Start();
+        WriteGb(0.01);
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        _mon.Flush();
+        var logDir = Path.Combine(_dir, "activity");
+        Assert.False(Directory.Exists(logDir));
+
+        _mon.ActivityLog = new ActivityLog(logDir);
+        WriteGb(0.01);
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        _mon.Flush();
+        var file = Assert.Single(Directory.GetFiles(logDir));
+        Assert.Contains("hog.exe", File.ReadAllText(file));
+    }
 }

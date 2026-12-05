@@ -5,12 +5,12 @@ using Xunit;
 
 namespace Dysk.App.Tests.Pages;
 
-internal sealed class StubStats(string exe, double rate, double gb) : IExeStats
+internal sealed class StubStats(string exe, double rate, double gb, double readGb = 0) : IExeStats
 {
     public string ExePath => exe;
     public IReadOnlyCollection<ProcessInfo> LiveProcesses { get; } = [new(1, exe, DateTimeOffset.UnixEpoch)];
     public double AverageMBps(IoDirection d, TimeSpan w, DateTimeOffset now) => d == IoDirection.Write ? rate : rate / 2;
-    public double TotalGB(IoDirection d, TimeSpan w, DateTimeOffset now) => d == IoDirection.Write ? gb : 0;
+    public double TotalGB(IoDirection d, TimeSpan w, DateTimeOffset now) => d == IoDirection.Write ? gb : readGb;
     public TimeSpan ObservedFor(DateTimeOffset now) => TimeSpan.FromHours(1);
     public IReadOnlyList<(string File, long Bytes)> TopFiles(IoDirection d, int n) => [];
 }
@@ -60,5 +60,32 @@ public sealed class DashboardViewModelTests
         var vm = Make(new StubStats(@"C:\Windows\System32\csrss.exe", 1, 1));
         vm.Refresh();
         Assert.True(vm.Rows[0].IsCritical);
+    }
+
+    [Fact]
+    public void App_that_only_read_in_last_24h_stays_listed()
+    {
+        var vm = Make(new StubStats(Path.Combine("C:", "apps", "reader.exe"), 0, 0, readGb: 2));
+        vm.Refresh();
+        Assert.Equal("reader.exe", Assert.Single(vm.Rows).Name);
+    }
+
+    [Fact]
+    public void History_length_follows_chart_span_and_refresh_interval()
+    {
+        var vm = Make();
+        vm.SampleInterval = TimeSpan.FromSeconds(2);
+        vm.ChartSpan = TimeSpan.FromMinutes(1);
+        for (int i = 0; i < 100; i++) vm.Refresh();
+        Assert.Equal(30, vm.DiskHistory.Count);
+    }
+
+    [Fact]
+    public void Shrinking_chart_span_trims_history_immediately()
+    {
+        var vm = Make();
+        for (int i = 0; i < 100; i++) vm.Refresh();
+        vm.ChartSpan = TimeSpan.FromSeconds(20);
+        Assert.Equal(20, vm.DiskHistory.Count);
     }
 }

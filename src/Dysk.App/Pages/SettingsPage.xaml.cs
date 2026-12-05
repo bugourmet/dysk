@@ -32,6 +32,9 @@ public partial class SettingsPage : Page
         AutostartToggle.IsChecked = Autostart.IsEnabled();
         RetentionBox.Text = S.RetentionDays.ToString(CultureInfo.CurrentCulture);
         ThemeBox.SelectedItem = ThemeBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == S.Theme);
+        RefreshBox.SelectedItem = RefreshBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == S.RefreshSeconds.ToString(CultureInfo.InvariantCulture));
+        ChartBox.SelectedItem = ChartBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == S.ChartMinutes.ToString(CultureInfo.InvariantCulture));
+        ActivityToggle.IsChecked = S.ActivityLog;
         DrivesList.ItemsSource = AppServices.Monitor.LastWear.Select(d => new DriveTbwRow
         {
             DriveId = d.DriveId,
@@ -73,6 +76,28 @@ public partial class SettingsPage : Page
         S.Theme = tag;
         AppServices.SaveSettings();
         App.ApplyTheme(tag);
+    }
+
+    private void Display_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (RefreshBox.SelectedItem is ComboBoxItem { Tag: string r }) S.RefreshSeconds = int.Parse(r, CultureInfo.InvariantCulture);
+        if (ChartBox.SelectedItem is ComboBoxItem { Tag: string c }) S.ChartMinutes = int.Parse(c, CultureInfo.InvariantCulture);
+        AppServices.SaveSettings();
+    }
+
+    private void Activity_Click(object sender, RoutedEventArgs e)
+    {
+        S.ActivityLog = ActivityToggle.IsChecked == true;
+        AppServices.Monitor.ActivityLog = S.ActivityLog ? new ActivityLog(DataPaths.Activity) : null;
+        AppServices.SaveSettings();
+        StatusText.Text = S.ActivityLog ? $"Logging app activity to {DataPaths.Activity} (written once a minute)." : "Activity logging is off.";
+    }
+
+    private void OpenActivity_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(DataPaths.Activity);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{DataPaths.Activity}\"") { UseShellExecute = true });
     }
 
     private void Tbw_LostFocus(object sender, RoutedEventArgs e)

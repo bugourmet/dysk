@@ -22,4 +22,4 @@ Add an entry to `src/Dysk.Core/Rules/Presets/known-offenders.json`:
 - .NET 10, C#, WPF (WPF-UI). `Dysk.Core` must stay UI-free.
 - Test first: add a failing test in `tests/`, then the code.
 - Tests that need admin use `[ElevatedFact]` and are skipped otherwise. Set `DYSK_FORCE_ELEVATED_TESTS=1` to run them against your own child processes without admin.
-- Dev runs: build with `-p:NoElevate=true` to skip the admin manifest, and set `DYSK_DATA_DIR` to keep test data out of `%LocalAppData%\Dysk`. Disk tracing still needs admin.
+- Dev runs: build with `-p:NoElevate=true` to skip the admin manifest, and set `DYSK_DATA_DIR` to keep test data out of `%LocalAppData%\Dysk` (a dev copy with its own `DYSK_DATA_DIR` can run next to your normal Dysk). Disk tracing still needs admin.

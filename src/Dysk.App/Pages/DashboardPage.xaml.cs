@@ -22,6 +22,13 @@ public partial class DashboardPage : Page
         _vm.HistoryChanged += () => { DiskChart.Redraw(); DiskNowText.Text = _vm.DiskNow; };
 
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher);
+        Loaded += (_, _) =>
+        {
+            // Display settings may have changed on the Settings page.
+            _vm.SampleInterval = _timer.Interval = TimeSpan.FromSeconds(AppServices.Settings.RefreshSeconds);
+            _vm.ChartSpan = TimeSpan.FromMinutes(AppServices.Settings.ChartMinutes);
+            DiskTitle.Text = $"Actual disk writes (all drives, last {AppServices.Settings.ChartMinutes} min)";
+        };
         Loaded += (_, _) => { _timer.Start(); Tick(); RefreshDrives(); m.WearUpdated += OnWear; };
         Unloaded += (_, _) => { _timer.Stop(); m.WearUpdated -= OnWear; };
     }

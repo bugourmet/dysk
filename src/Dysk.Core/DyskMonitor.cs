@@ -71,6 +71,9 @@ public sealed class DyskMonitor : IDisposable
     /// <summary>Collection continues while paused; rules are not evaluated.</summary>
     public bool Paused { get; set; }
 
+    /// <summary>When set, each flush also appends the minute rollups as CSV. Null (off) by default.</summary>
+    public ActivityLog? ActivityLog { get; set; }
+
     public IReadOnlyList<DriveWear> LastWear { get; private set; } = [];
 
     public event Action<AlertRaised>? Alert;
@@ -160,7 +163,9 @@ public sealed class DyskMonitor : IDisposable
             _pendingAlerts.Clear();
             _pendingWear.Clear();
         }
-        Db.WriteBatch(_agg.DrainRollups(), alerts, wear);
+        var rollups = _agg.DrainRollups();
+        Db.WriteBatch(rollups, alerts, wear);
+        if (ActivityLog is { } log) Safe(() => log.Append(rollups));
 
         var now = _clock.UtcNow;
         if (_lastPrune is null || now - _lastPrune > TimeSpan.FromDays(1))

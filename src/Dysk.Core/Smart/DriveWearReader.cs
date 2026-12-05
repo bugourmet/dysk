@@ -48,12 +48,7 @@ public sealed partial class DriveWearReader : IDriveWearReader
                 }
                 else
                 {
-                    using var rw = Open(path, GenericRead | GenericWrite);
-                    var smart = rw.IsInvalid ? null : AtaSmart(rw, n);
-                    var tb = smart is null ? null : AtaSmartParser.TotalLbasWrittenToTB(smart);
-                    list.Add(new DriveWear(id, model, false, tb,
-                        smart is null ? "SMART data not available (needs administrator, or USB/RAID controller hides it)."
-                        : tb is null ? "This drive does not report total bytes written." : null));
+                    list.Add(ReadAta(path, n, id, model));
                 }
             }
             catch (Exception e)
@@ -102,8 +97,75 @@ public sealed partial class DriveWearReader : IDriveWearReader
         return buf.AsSpan(8 + offset, length).ToArray();
     }
 
+    /// <summary>
+    /// SATA: SMART attributes 241/246 via ATA pass-through, then ATA Device Statistics (sectors written),
+    /// then the legacy SMART IOCTL. Errors are kept so the UI can say why a drive is unavailable.
+    /// </summary>
+    private static DriveWear ReadAta(string path, int n, string id, string model)
+    {
+        using var rw = Open(path, GenericRead | GenericWrite);
+        if (rw.IsInvalid)
+        {
+            var err = Marshal.GetLastPInvokeError();
+            return new DriveWear(id, model, false, null, err == 5
+                ? "SMART data not available: Dysk is not running as administrator."
+                : $"SMART data not available: cannot open the drive (error {err}).");
+        }
+
+        var errors = new List<string>();
+        bool gotSmart = false;
+        var smart = AtaPassThrough(rw, SmartReadData, errors) ?? AtaSmart(rw, n, errors);
+        if (smart is not null)
+        {
+            gotSmart = true;
+            if (AtaSmartParser.TotalLbasWrittenToTB(smart) is { } tb) return new DriveWear(id, model, false, tb, null);
+        }
+
+        var stats = AtaPassThrough(rw, ReadDeviceStatistics, errors);
+        if (stats is not null && DeviceStatisticsParser.LogicalSectorsWrittenToTB(stats) is { } tb2)
+            return new DriveWear(id, model, false, tb2, null);
+
+        return new DriveWear(id, model, false, null, gotSmart || stats is not null
+            ? "This drive does not report total bytes written."
+            : $"SMART data not available (the drive controller, e.g. USB or RAID, may hide it; {string.Join(", ", errors.Distinct())}).");
+    }
+
+    // ATA task file: Features, SectorCount, LBA low, LBA mid, LBA high, Device, Command, reserved.
+    private static readonly byte[] SmartReadData = [0xD0, 1, 1, 0x4F, 0xC2, 0xA0, 0xB0, 0];
+    private static readonly byte[] ReadDeviceStatistics = [0, 1, 0x04, 0x01, 0, 0xA0, 0x2F, 0]; // READ LOG EXT, log 0x04 page 1
+
+    private const uint IoctlAtaPassThrough = 0x0004D02C;
+    private const int AtaHeaderSize = 48; // ATA_PASS_THROUGH_EX on x64
+    private const ushort AtaFlagsDrdyRequired = 1, AtaFlagsDataIn = 2, AtaFlags48Bit = 8;
+
+    /// <summary>One 512-byte PIO-in command via IOCTL_ATA_PASS_THROUGH. Null on failure (error appended).</summary>
+    private static byte[]? AtaPassThrough(SafeFileHandle h, byte[] taskFile, List<string> errors)
+    {
+        var buf = new byte[AtaHeaderSize + 512];
+        var s = buf.AsSpan();
+        BinaryPrimitives.WriteUInt16LittleEndian(s[0..], AtaHeaderSize);                      // Length
+        var flags = (ushort)(AtaFlagsDrdyRequired | AtaFlagsDataIn | (taskFile[6] == 0x2F ? AtaFlags48Bit : 0));
+        BinaryPrimitives.WriteUInt16LittleEndian(s[2..], flags);                              // AtaFlags
+        BinaryPrimitives.WriteUInt32LittleEndian(s[8..], 512);                                // DataTransferLength
+        BinaryPrimitives.WriteUInt32LittleEndian(s[12..], 10);                                // TimeOutValue (s)
+        BinaryPrimitives.WriteUInt64LittleEndian(s[24..], AtaHeaderSize);                     // DataBufferOffset
+        taskFile.CopyTo(s[40..]);                                                             // CurrentTaskFile
+
+        if (!DeviceIoControl(h, IoctlAtaPassThrough, buf, buf.Length, buf, buf.Length, out var returned, 0))
+        {
+            errors.Add($"pass-through error {Marshal.GetLastPInvokeError()}");
+            return null;
+        }
+        if (returned < AtaHeaderSize || (buf[40 + 6] & 0x01) != 0) // ERR bit in status
+        {
+            errors.Add("drive rejected the command");
+            return null;
+        }
+        return buf.AsSpan(AtaHeaderSize, 512).ToArray();
+    }
+
     /// <summary>SMART READ ATTRIBUTES via SENDCMDINPARAMS (33 bytes, packed). Data at offset 16 of SENDCMDOUTPARAMS.</summary>
-    private static byte[]? AtaSmart(SafeFileHandle h, int driveNumber)
+    private static byte[]? AtaSmart(SafeFileHandle h, int driveNumber, List<string> errors)
     {
         var input = new byte[33];
         BinaryPrimitives.WriteInt32LittleEndian(input, 512);   // cBufferSize
@@ -112,11 +174,15 @@ public sealed partial class DriveWearReader : IDriveWearReader
         input[6] = 1;                                          // sector number
         input[7] = 0x4F;                                       // cyl low
         input[8] = 0xC2;                                       // cyl high
-        input[9] = (byte)(0xA0 | ((driveNumber & 1) << 4));    // drive/head
+        input[9] = 0xA0;                                       // drive/head (master; AHCI has one device per port)
         input[10] = 0xB0;                                      // SMART command
         input[12] = (byte)driveNumber;                         // bDriveNumber
         var output = new byte[16 + 512];
-        if (!DeviceIoControl(h, SmartRcvDriveData, input, input.Length, output, output.Length, out _, 0)) return null;
+        if (!DeviceIoControl(h, SmartRcvDriveData, input, input.Length, output, output.Length, out _, 0))
+        {
+            errors.Add($"SMART error {Marshal.GetLastPInvokeError()}");
+            return null;
+        }
         return output.AsSpan(16, 512).ToArray();
     }
 

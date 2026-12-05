@@ -17,6 +17,9 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(90, s.RetentionDays);
         Assert.Equal("System", s.Theme);
         Assert.Empty(s.RatedTbwByDrive);
+        Assert.Equal(1, s.RefreshSeconds);
+        Assert.Equal(10, s.ChartMinutes);
+        Assert.False(s.ActivityLog);
     }
 
     [Fact]
@@ -47,5 +50,26 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(7, store.Load().RetentionDays);
         store.Save(new AppSettings { RetentionDays = 9999 });
         Assert.Equal(365, store.Load().RetentionDays);
+    }
+
+    [Fact]
+    public void New_display_and_log_settings_roundtrip()
+    {
+        var store = new SettingsStore(_path);
+        store.Save(new AppSettings { RefreshSeconds = 5, ChartMinutes = 30, ActivityLog = true });
+        var back = store.Load();
+        Assert.Equal(5, back.RefreshSeconds);
+        Assert.Equal(30, back.ChartMinutes);
+        Assert.True(back.ActivityLog);
+    }
+
+    [Fact]
+    public void Unsupported_refresh_and_chart_values_fall_back_to_defaults()
+    {
+        var store = new SettingsStore(_path);
+        store.Save(new AppSettings { RefreshSeconds = 0, ChartMinutes = 7 });
+        var back = store.Load();
+        Assert.Equal(1, back.RefreshSeconds);
+        Assert.Equal(10, back.ChartMinutes);
     }
 }
