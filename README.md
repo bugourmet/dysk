@@ -1,45 +1,71 @@
-# Dysk
+# Dysk: Windows disk write monitor for SSD wear
 
-**See what is silently wearing out your disk.**
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)
 
-Some apps write to your SSD nonstop for no good reason: log spam, cache rewrites, telemetry. In late 2026 that included Razer's audio utility (gigabytes per hour at idle), AMD Adrenalin (`atieclxx.exe`) and NVIDIA's container services. Nothing tells you; your drive's endurance (TBW) just drains.
+**Dysk is a free, open-source Windows tray app that shows which apps are writing to your SSD, warns you when one writes too much, and can throttle or stop it.**
 
-Dysk is a small, free, open-source Windows tray app that:
+Some background apps write to disk nonstop: log spam, cache rewrites, crash dumps. In late 2026 that included Razer's audio utility (`RzAppEngine.exe`, gigabytes per hour at idle), AMD Adrenalin (`atieclxx.exe`, `MmdDumps` driver dumps) and NVIDIA container services. Windows doesn't warn you. Your SSD's rated endurance (TBW) just drains. Dysk makes that visible and lets you act on it.
 
-- tracks how much **every app** reads and writes, live and over time, including **which files**;
-- **alerts** you when an app crosses limits you choose;
-- can **lower an app's disk priority, cap its disk speed, suspend it or end it**, only when you ask or a rule you enabled says so;
-- shows your drives' **total bytes written** (NVMe and most SATA SSDs).
+![Dysk dashboard: live disk writes, drive wear and apps sorted by data written in the last 24 hours](docs/images/dashboard.png)
 
-No telemetry, no network access, no account.
+## Features
+
+- **Per-app disk activity:** live read/write speed and 24 h totals for every process, including **which files** each app writes.
+- **Drive wear (TBW):** total bytes written for NVMe and SATA SSDs, as a share of the drive's rated endurance.
+- **Alerts:** Windows notifications when an app crosses a limit, with one-click *Ignore*, *Always allow*, *Throttle*, *Kill* or *Make rule*.
+- **Actions:** lower an app's disk I/O priority, cap its disk speed, suspend it or end it. Only when you ask, or a rule you enabled says so.
+- **Rule presets:** Relaxed, Balanced, Strict or Custom, chosen at first run, editable any time.
+- **Known offenders:** ships with rules for apps and driver folders documented to write excessively.
+- **Lightweight and private:** a single portable exe, no installer, no service, no network access, no account, no telemetry. Only one copy can run at a time.
+
+## Screenshots
+
+| App detail | Rules |
+|---|---|
+| ![Per-app history chart and the files an app writes most](docs/images/app-detail.png) | ![Rule list with the Balanced preset](docs/images/rules.png) |
+| **Alerts** | **Rule editor** |
+| ![Alert history with what each app wrote](docs/images/alerts.png) | ![Editing a rule: rate, 24 h total, action, cooldown](docs/images/rule-editor.png) |
+| **First run** | **Settings** |
+| ![Onboarding: choosing how watchful Dysk should be](docs/images/onboarding.png) | ![Settings: refresh rate, chart span, activity log, rated TBW](docs/images/settings.png) |
+
+Screenshots use Dysk's built-in demo data, not a real machine.
 
 ## Install
 
 1. Download `Dysk-x.y.z-win-x64.zip` from [Releases](../../releases) and unzip it anywhere.
-2. Run `Dysk.exe`. Windows asks for administrator rights: Dysk needs them to read per-app disk activity (Windows kernel tracing).
-3. **SmartScreen warning:** the exe isn't code-signed (it's a hobby project). Click *More info → Run anyway*, or build it yourself (below).
-4. Pick a preset in the first-run wizard. Optionally let Dysk start with Windows: it uses a scheduled task, so there's no admin prompt at each login.
+2. Run `Dysk.exe`. Windows asks for administrator rights: per-app disk activity comes from Windows kernel tracing (ETW), which needs them.
+3. **SmartScreen:** the exe isn't code-signed. Click *More info → Run anyway*, or [build it yourself](#build-from-source).
+4. Pick a preset. Optionally let Dysk start with Windows (a scheduled task, so no admin prompt at each login).
 
-Requires Windows 10 1809+ or Windows 11, x64.
+Requires Windows 10 1809+ or Windows 11, x64. Launching Dysk again while it runs just brings up the open window.
 
 ## Presets
 
-| Preset | Alerts any app when | Known offenders |
+| Preset | Alerts for any app when | Known offenders |
 |---|---|---|
 | Relaxed | > 50 GB written in 24 h, or > 20 MB/s for 10 min | — |
 | Balanced (default) | > 10 GB in 24 h, or > 5 MB/s for 5 min while you're away | alert at > 2 GB/24 h or > 2 MB/s for 3 min |
 | Strict | > 3 GB in 24 h, or > 2 MB/s for 3 min while you're away | disk priority lowered automatically at > 1 GB/24 h or > 1 MB/s for 1 min |
 | Custom | whatever you set | |
 
-When an alert fires you get a notification with **Ignore / Always allow / Throttle / Kill / Make rule…**. "Always allow" and "Throttle" are saved as rules.
-
-Some drivers write as `System`, which can't be targeted by app. For those, Balanced and Strict also watch **known folders** (e.g. AMD's `System32\AMD\MmdDumps` driver dumps) and alert when one fills fast. You can add your own with a rule that matches *files written in folder*.
+Some drivers write as `System`, which can't be targeted by app. For those, Balanced and Strict also watch **known folders** (e.g. AMD's `System32\AMD\MmdDumps`) and alert when one fills fast.
 
 Dysk never suspends, ends, throttles or caps core Windows processes (`System`, `csrss`, `lsass`, …) or itself; for those it only reports.
 
+## How it works
+
+- **Per app:** Windows kernel file I/O events (ETW). These are writes *requested* by each app, with file names.
+- **Per drive:** kernel disk I/O events, i.e. what *actually reached* the disk. Windows often credits cached writes to `System` here, so rules use the per-app numbers.
+- **Drive wear:** NVMe health log "Data Units Written"; on SATA, SMART attribute 241/246 or the drive's Device Statistics log. Vendors differ, so treat SATA values as approximate. Hard drives have no TBW limit and are shown as such.
+- **History:** 90 days of per-minute data in `%LocalAppData%\Dysk\dysk.db`, written once a minute, so Dysk's own wear is negligible.
+- **Activity log** (optional, off by default): a per-minute CSV of what each app read and wrote, one file per day in `%LocalAppData%\Dysk\activity`.
+
 ## Rules file
 
-Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, shared, imported and exported. Example:
+Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, imported and exported.
 
 ```json
 {
@@ -58,22 +84,39 @@ Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, shared
 }
 ```
 
-- `match.kind`: `ExactPath`, `Name` (exe file name), `Glob` (`*` and `?`; matched against the file name, or the full path if the pattern contains `\`), `Any`, or `Folder` (a glob on the path of files written, e.g. `*\AMD\MmdDumps\*`; alert or ignore only). The most specific matching kind wins; an `Ignore` rule silences everything else for that app.
+- `match.kind`: `ExactPath`, `Name` (exe file name), `Glob` (`*` and `?`; full path if the pattern contains `\`), `Any`, or `Folder` (glob on the path of files written, e.g. `*\AMD\MmdDumps\*`; alert or ignore only). The most specific match wins; an `Ignore` rule silences everything else for that app.
 - `condition`: a rate (`rateMBps` sustained for `sustainedFor`, at most 1 h) and/or a rolling 24 h total (`windowGB`). Everything you set must hold.
 - `action.kind`: `Alert`, `LowerIoPriority`, `CapRate` (needs `capMBps`), `Suspend`, `Kill`, `Ignore`.
 
 If the file is broken, Dysk keeps the last good rules, renames the bad file to `rules.invalid-<time>.json` and tells you.
 
-## How it measures
+## FAQ
 
-- **Per app:** Windows kernel file I/O events (ETW). These are writes *requested* by each app, with file names.
-- **Per drive:** kernel disk I/O events. These are what *actually reached* the disk. Windows often credits cached writes to "System" here, which is why rules use the per-app numbers.
-- **Drive wear:** NVMe health log "Data Units Written", or SATA SMART attribute 241/246. Vendors differ, so treat SATA values as approximate.
-- Dysk keeps 90 days of per-minute history in `%LocalAppData%\Dysk\dysk.db` and writes to disk once a minute, so its own wear is negligible.
-- Optional (off by default, Settings → *Log app disk activity*): a per-minute CSV of what each app read and wrote, one file per day in `%LocalAppData%\Dyskctivity`.
-- SATA drives: Dysk reads SMART attribute 241/246, or the drive's *Device Statistics* log when 241 is missing (common on HDDs).
+### How do I see which app is writing to my SSD on Windows?
 
-## Build
+Run Dysk and sort the dashboard by *Writing now* or *Written, 24 h*. Double-click (or press Enter on) an app to see its history and the exact files it writes. Task Manager and Resource Monitor show current rates only; Dysk keeps history and per-file totals.
+
+### Is the Razer, AMD or NVIDIA software wearing out my SSD?
+
+It can. Dysk's Balanced preset alerts on documented offenders (Razer `RzAppEngine.exe`, AMD `atieclxx.exe` and `MmdDumps` driver dumps, NVIDIA `NVDisplay.Container.exe`) as soon as they pass 2 GB a day. The app detail page shows what they write and where.
+
+### How much SSD life (TBW) have I used?
+
+Dysk reads total bytes written from each SSD. Enter the drive's rated TBW from its spec sheet in Settings and the dashboard shows the percentage used.
+
+### Why does Dysk need administrator rights?
+
+Per-process disk activity comes from Windows kernel event tracing, which only administrators can start. Dysk makes no network connections.
+
+### Does Dysk slow down my PC or wear the disk itself?
+
+No. It aggregates events in memory and writes a small SQLite file once a minute.
+
+### Can I stop an app from writing so much?
+
+Yes: lower its disk priority, cap its disk speed (MB/s), suspend it or end it, from the app page, an alert, or automatically with a rule. The real fix is usually the vendor's update or turning off the feature; Dysk shows the hint when it knows one.
+
+## Build from source
 
 ```powershell
 dotnet build Dysk.sln
@@ -81,12 +124,12 @@ dotnet test Dysk.sln                     # tests needing admin are skipped unles
 ./build/publish.ps1 -Version 0.1.0       # artifacts/Dysk-0.1.0-win-x64.zip
 ```
 
-Tools for testing: `tools/DiskHog` writes at a set rate (`--rate 5 --duration 60`) so you can trigger rules; `tools/CollectorProbe` (run as admin) prints the top writers every 5 s, and `--smart` prints drive wear.
+Needs the .NET 10 SDK (or Visual Studio 2026). `tools/DiskHog` writes at a set rate to trigger rules; `tools/CollectorProbe` (admin) prints top writers and, with `--smart`, drive wear.
 
 ## Contributing
 
-Know an app that hammers disks? Add it to [`src/Dysk.Core/Rules/Presets/known-offenders.json`](src/Dysk.Core/Rules/Presets/known-offenders.json) with a source link. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Know an app or driver that hammers disks? Add it to [`known-offenders.json`](src/Dysk.Core/Rules/Presets/known-offenders.json) or [`known-folders.json`](src/Dysk.Core/Rules/Presets/known-folders.json) with a source link. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -54,6 +54,9 @@ public partial class RulesPage : Page
         if (RulesGrid.SelectedItem is Rule r) OpenEditor(RuleEditorModel.FromRule(r));
     }
 
+    private void Rules_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) =>
+        e.Handled = GridActivation.Handle(e.Key, RulesGrid.SelectedItem as Rule, r => OpenEditor(RuleEditorModel.FromRule(r)));
+
     private void EditRow_Click(object sender, RoutedEventArgs e)
     {
         var r = Find(sender);

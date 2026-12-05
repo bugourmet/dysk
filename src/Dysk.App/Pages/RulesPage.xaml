@@ -22,7 +22,7 @@
     </StackPanel>
     <ui:InfoBar x:Name="ErrorBar" Grid.Row="2" Severity="Error" Title="Not saved" IsOpen="False" Margin="0,0,0,8" />
     <DataGrid x:Name="RulesGrid" Grid.Row="3" AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="None"
-              CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MouseDoubleClick="Edit_Click">
+              CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MouseDoubleClick="Edit_Click" PreviewKeyDown="Rules_KeyDown">
       <DataGrid.Columns>
         <DataGridTemplateColumn Header="On" Width="60">
           <DataGridTemplateColumn.CellTemplate>

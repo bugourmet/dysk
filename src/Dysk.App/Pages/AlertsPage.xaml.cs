@@ -22,4 +22,7 @@ public partial class AlertsPage : Page
     {
         if (AlertsGrid.SelectedItem is AlertRow r) AppServices.Main?.ShowProcess(r.ExePath);
     }
+
+    private void Alerts_KeyDown(object sender, KeyEventArgs e) =>
+        e.Handled = GridActivation.Handle(e.Key, AlertsGrid.SelectedItem as AlertRow, r => AppServices.Main?.ShowProcess(r.ExePath));
 }

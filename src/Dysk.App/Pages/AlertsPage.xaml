@@ -8,7 +8,7 @@
     <ui:TextBlock FontTypography="Title" Text="Alerts" />
     <TextBlock Grid.Row="1" Opacity="0.7" Margin="0,4,0,8" Text="Newest first. Alerts from the last minute appear after Dysk's next save (it writes to disk once a minute)." TextWrapping="Wrap" />
     <DataGrid x:Name="AlertsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None"
-              MouseDoubleClick="Alerts_DoubleClick">
+              MouseDoubleClick="Alerts_DoubleClick" PreviewKeyDown="Alerts_KeyDown">
       <DataGrid.Columns>
         <DataGridTextColumn Header="When" Binding="{Binding When}" Width="150" />
         <DataGridTextColumn Header="App" Binding="{Binding App}" Width="*" />

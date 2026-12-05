@@ -62,4 +62,7 @@ public partial class DashboardPage : Page
     {
         if (Grid.SelectedItem is ProcessRow row) AppServices.Main?.ShowProcess(row.ExePath);
     }
+
+    private void Grid_KeyDown(object sender, KeyEventArgs e) =>
+        e.Handled = GridActivation.Handle(e.Key, Grid.SelectedItem as ProcessRow, r => AppServices.Main?.ShowProcess(r.ExePath));
 }

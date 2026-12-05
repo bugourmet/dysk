@@ -50,7 +50,7 @@
     </StackPanel>
 
     <DataGrid x:Name="Grid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-              SelectionMode="Single" CanUserSortColumns="False" MouseDoubleClick="Grid_DoubleClick" GridLinesVisibility="None">
+              SelectionMode="Single" CanUserSortColumns="False" MouseDoubleClick="Grid_DoubleClick" PreviewKeyDown="Grid_KeyDown" GridLinesVisibility="None">
       <DataGrid.Columns>
         <DataGridTextColumn Header="App" Binding="{Binding Name}" Width="2*" MinWidth="150" />
         <DataGridTextColumn Header="Writing now" Binding="{Binding WriteText}" Width="*" MinWidth="118" />

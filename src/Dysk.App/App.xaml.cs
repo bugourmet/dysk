@@ -21,7 +21,10 @@ public partial class App : Application
         base.OnStartup(e);
         bool startHidden = e.Args.Contains("--tray");
 
-        _single = new SingleInstance(Environment.GetEnvironmentVariable("DYSK_DATA_DIR"));
+        bool demo = Demo.DemoMode.Enabled;
+        if (demo && Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is not { Length: > 0 })
+            Environment.SetEnvironmentVariable("DYSK_DATA_DIR", Demo.DemoMode.FreshDataDir());
+        _single = new SingleInstance();
         if (!_single.IsFirst)
         {
             _single.SignalFirst();
@@ -40,9 +43,11 @@ public partial class App : Application
 
         AppServices.SettingsStore = new SettingsStore(DataPaths.Settings);
         AppServices.Settings = AppServices.SettingsStore.Load();
+        if (demo) Demo.DemoMode.Prepare(AppServices.Settings);
         ApplyTheme(AppServices.Settings.Theme);
 
-        var monitor = DyskMonitor.CreateDefault(new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays));
+        var options = new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays);
+        var monitor = demo ? Demo.DemoMode.CreateMonitor(options) : DyskMonitor.CreateDefault(options);
         AppServices.Monitor = monitor;
         if (AppServices.Settings.ActivityLog) monitor.ActivityLog = new ActivityLog(DataPaths.Activity);
         if (monitor.Collector is Dysk.Core.Collection.KernelIoCollector kc)
