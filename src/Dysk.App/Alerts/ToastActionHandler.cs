@@ -24,6 +24,11 @@ public sealed class ToastActionHandler(
 
         switch (action)
         {
+            case "allow" when hit?.Match.Kind == MatchKind.Folder:
+                rules.Upsert(new Rule(NewId(), $"Always allow writes into {hit.Match.Pattern}", true, hit.Match,
+                    new RuleCondition(IoDirection.Write, null, null, null, false), new RuleAction(ActionKind.Ignore), TimeSpan.Zero));
+                return rules.Error ?? "Dysk won't warn about this folder any more.";
+
             case "allow":
                 rules.Upsert(new Rule(NewId(), $"Always allow {name}", true, match,
                     new RuleCondition(IoDirection.Write, null, null, null, false), new RuleAction(ActionKind.Ignore), TimeSpan.Zero));

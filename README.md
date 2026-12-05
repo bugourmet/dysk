@@ -33,6 +33,8 @@ Requires Windows 10 1809+ or Windows 11, x64.
 
 When an alert fires you get a notification with **Ignore / Always allow / Throttle / Kill / Make rule…**. "Always allow" and "Throttle" are saved as rules.
 
+Some drivers write as `System`, which can't be targeted by app. For those, Balanced and Strict also watch **known folders** (e.g. AMD's `System32\AMD\MmdDumps` driver dumps) and alert when one fills fast. You can add your own with a rule that matches *files written in folder*.
+
 Dysk never suspends, ends, throttles or caps core Windows processes (`System`, `csrss`, `lsass`, …) or itself; for those it only reports.
 
 ## Rules file
@@ -56,7 +58,7 @@ Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, shared
 }
 ```
 
-- `match.kind`: `ExactPath`, `Name` (exe file name), `Glob` (`*` and `?`; matched against the file name, or the full path if the pattern contains `\`), `Any`. The most specific matching kind wins; an `Ignore` rule silences everything else for that app.
+- `match.kind`: `ExactPath`, `Name` (exe file name), `Glob` (`*` and `?`; matched against the file name, or the full path if the pattern contains `\`), `Any`, or `Folder` (a glob on the path of files written, e.g. `*\AMD\MmdDumps\*`; alert or ignore only). The most specific matching kind wins; an `Ignore` rule silences everything else for that app.
 - `condition`: a rate (`rateMBps` sustained for `sustainedFor`, at most 1 h) and/or a rolling 24 h total (`windowGB`). Everything you set must hold.
 - `action.kind`: `Alert`, `LowerIoPriority`, `CapRate` (needs `capMBps`), `Suspend`, `Kill`, `Ignore`.
 

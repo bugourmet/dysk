@@ -5,6 +5,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Dysk.Core.Tests" />
     <EmbeddedResource Include="Rules\Presets\known-offenders.json" LogicalName="Dysk.Core.known-offenders.json" />
+    <EmbeddedResource Include="Rules\Presets\known-folders.json" LogicalName="Dysk.Core.known-folders.json" />
     <EmbeddedResource Include="Storage\Schema.sql" LogicalName="Dysk.Core.Schema.sql" />
   </ItemGroup>
   <ItemGroup>

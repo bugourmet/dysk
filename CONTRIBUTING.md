@@ -17,6 +17,23 @@ Add an entry to `src/Dysk.Core/Rules/Presets/known-offenders.json`:
 - Include a source. Entries without evidence won't be merged.
 - Run `dotnet test`: preset tests check every entry.
 
+## Known folders
+
+Some writers show up only as `System` (a kernel driver), so Dysk can't match them by app. Add the folder they fill to `src/Dysk.Core/Rules/Presets/known-folders.json`:
+
+```json
+{
+  "pattern": "*\Vendor\Logs\*",
+  "name": "Vendor driver logs",
+  "vendor": "Vendor",
+  "notes": "What writes there and how much, with a source link.",
+  "fixHint": "Optional: how to stop it."
+}
+```
+
+- `pattern` is a glob on the full path of written files (`*` and `?`). Keep it specific.
+- Balanced and Strict alert on these folders; Dysk never acts on `System`.
+
 ## Code
 
 - .NET 10, C#, WPF (WPF-UI). `Dysk.Core` must stay UI-free.

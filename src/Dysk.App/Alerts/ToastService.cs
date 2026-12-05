@@ -28,16 +28,23 @@ public sealed class ToastService
         var projection = Formatting.ProjectedTBPerYear(gb).ToString("0.#", CultureInfo.InvariantCulture);
         bool auto = hit.EffectiveAction.Kind is not (ActionKind.Alert or ActionKind.Ignore);
         bool critical = CriticalProcesses.IsCritical(hit.Exe.ExePath, hit.Exe.LiveProcesses.Select(p => p.Pid));
+        bool folder = hit.Rule.Match.Kind == MatchKind.Folder;
 
         var b = new ToastContentBuilder()
             .AddArgument("action", "open").AddArgument("exe", hit.Exe.ExePath).AddArgument("rule", hit.Rule.Id)
-            .AddText(auto ? $"Dysk: {Verb(hit.EffectiveAction.Kind)} {name}" : $"{name} — heavy disk {(hit.Rule.Condition.Direction == IoDirection.Write ? "writes" : "reads")}")
+            .AddText(folder ? $"{FolderTitle(hit)} — written by {name}"
+                : auto ? $"Dysk: {Verb(hit.EffectiveAction.Kind)} {name}" : $"{name} — heavy disk {(hit.Rule.Condition.Direction == IoDirection.Write ? "writes" : "reads")}")
             .AddText(Capitalize(hit.Reason) + ".")
             .AddAttributionText($"≈ {projection} TB per year at this pace" + (a.Record.Result is { } r && auto ? $" · {r}" : ""));
 
         if (auto)
         {
             b.AddButton(Button("Undo", "undo", hit));
+            b.AddButton(Button("Always allow", "allow", hit));
+        }
+        else if (folder)
+        {
+            b.AddButton(Button("Ignore", "ignore", hit));
             b.AddButton(Button("Always allow", "allow", hit));
         }
         else
@@ -50,6 +57,10 @@ public sealed class ToastService
         }
         Show(b);
     }
+
+    /// <summary>Known folder name (e.g. "AMD driver dumps"), else the pattern.</summary>
+    private static string FolderTitle(RuleHit hit) =>
+        KnownFolders.Find(hit.Rule.Match.Pattern ?? "")?.Name ?? hit.Rule.Match.Pattern ?? "Folder";
 
     public void ShowMessage(string text) => Show(new ToastContentBuilder().AddArgument("action", "none").AddText("Dysk").AddText(text));
 

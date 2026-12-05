@@ -17,6 +17,12 @@ public sealed record IoEvent(
 
 public sealed record ProcessInfo(int Pid, string ExePath, DateTimeOffset StartTime);
 
+/// <summary>Writes into a watched folder (glob on file path). ExePath is the process that wrote the most there.</summary>
+public interface IFolderStats : IExeStats
+{
+    string Pattern { get; }
+}
+
 public interface IExeStats
 {
     string ExePath { get; }

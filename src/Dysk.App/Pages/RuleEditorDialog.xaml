@@ -17,6 +17,7 @@
         <ComboBoxItem Content="Exe file name" Tag="Name" />
         <ComboBoxItem Content="Pattern (* and ?)" Tag="Glob" />
         <ComboBoxItem Content="Exact path" Tag="ExactPath" />
+        <ComboBoxItem Content="Files written in folder (pattern)" Tag="Folder" />
       </ComboBox>
       <ui:TextBox x:Name="PatternBox" Grid.Column="2" PlaceholderText="e.g. RzAppEngine.exe" />
     </Grid>

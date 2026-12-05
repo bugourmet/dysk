@@ -43,6 +43,7 @@ public sealed class DyskMonitor : IDisposable
     private readonly List<Timer> _timers = [];
     private readonly int _ownPid = Environment.ProcessId;
     private DateTimeOffset? _lastPrune;
+    private RuleSet? _watchedFor;
     private bool _started, _disposed;
 
     public DyskMonitor(IIoEventSource src, IoAggregator agg, RuleEngine engine, RuleStore rules, ActionCoordinator actions,
@@ -118,8 +119,13 @@ public sealed class DyskMonitor : IDisposable
         try
         {
             if (Paused || Rules.Current is not { } rules) return;
+            if (!ReferenceEquals(rules, _watchedFor))
+            {
+                _agg.WatchFolders(rules.Rules.Where(r => r.Enabled && r.Match.Kind == MatchKind.Folder && r.Match.Pattern is not null).Select(r => r.Match.Pattern!));
+                _watchedFor = rules;
+            }
             var userIdle = _idle.SinceLastInput >= _opts.Idle;
-            foreach (var hit in _engine.Evaluate(rules, _agg.Snapshot(), userIdle))
+            foreach (var hit in _engine.Evaluate(rules, _agg.Snapshot(), userIdle, _agg.FolderSnapshot()))
             {
                 var results = await Actions.ApplyAsync(hit);
                 var summary = results.Count == 0 ? null

@@ -90,4 +90,14 @@ public sealed class ToastActionHandlerTests : IDisposable
         await _h.HandleAsync("throttle", Exe, "gone");
         Assert.Contains(_store.Current!.Rules, r => r.Action.Kind == ActionKind.LowerIoPriority && r.Match.Pattern == Exe);
     }
+
+    [Fact]
+    public async Task allow_on_folder_alert_ignores_the_folder_not_the_writer()
+    {
+        var folderRule = _store.Current!.Rules.First(r => r.Match.Kind == MatchKind.Folder);
+        await _h.HandleAsync("allow", "System", folderRule.Id);
+        var r = _store.Current!.Rules.Single(x => x.Action.Kind == ActionKind.Ignore);
+        Assert.Equal(new RuleMatch(MatchKind.Folder, folderRule.Match.Pattern), r.Match);
+        Assert.Empty(RuleStore.Validate(_store.Current!));
+    }
 }

@@ -19,6 +19,25 @@ public sealed class IoAggregator(IClock clock)
     private readonly Dictionary<string, ExeState> _exes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, ProcessInfo> _pids = new();
     private readonly Dictionary<int, Ring> _disks = new();
+    private readonly Dictionary<string, FolderState> _folders = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Sets the folder globs (on file path) whose writes are counted separately, e.g. *\AMD\MmdDumps\*.</summary>
+    public void WatchFolders(IEnumerable<string> patterns)
+    {
+        var wanted = patterns.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        lock (_lock)
+        {
+            foreach (var gone in _folders.Keys.Where(k => !wanted.Contains(k)).ToList()) _folders.Remove(gone);
+            foreach (var p in wanted.Where(p => !_folders.ContainsKey(p))) _folders[p] = new FolderState(p);
+        }
+    }
+
+    /// <summary>Watched folders that saw any I/O.</summary>
+    public IReadOnlyCollection<IFolderStats> FolderSnapshot()
+    {
+        lock (_lock)
+            return _folders.Values.Where(f => f.State.FirstSeen is not null).Select(f => (IFolderStats)new FolderView(this, f)).ToList();
+    }
 
     public void Add(IoEvent e)
     {
@@ -46,7 +65,32 @@ public sealed class IoAggregator(IClock clock)
             {
                 var files = e.Direction == IoDirection.Write ? acc.WriteFiles : acc.ReadFiles;
                 files[f] = files.GetValueOrDefault(f) + e.Bytes;
+                if (_folders.Count > 0) AddToFolders(e, f, sec);
             }
+        }
+    }
+
+    private void AddToFolders(IoEvent e, string file, long sec)
+    {
+        foreach (var folder in _folders.Values)
+        {
+            if (folder.Literal is { } lit && !file.Contains(lit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!folder.Regex.IsMatch(file)) continue;
+
+            var x = folder.State;
+            x.FirstSeen ??= e.At;
+            x.LastActivity = Max(x.LastActivity, e.At);
+            x.Seconds.Add(sec, e.Direction, e.Bytes);
+            x.Minutes.Add(sec / 60, e.Direction, e.Bytes);
+            long minute = sec / 60;
+            if (!x.Pending.TryGetValue(minute, out var acc))
+            {
+                x.Pending[minute] = acc = new MinuteAcc();
+                foreach (var old in x.Pending.Keys.Where(m => m < minute - 60).ToList()) x.Pending.Remove(old); // top files: last hour
+            }
+            var files = e.Direction == IoDirection.Write ? acc.WriteFiles : acc.ReadFiles;
+            files[file] = files.GetValueOrDefault(file) + e.Bytes;
+            if (e.Direction == IoDirection.Write) folder.Writers[e.ExePath] = folder.Writers.GetValueOrDefault(e.ExePath) + e.Bytes;
         }
     }
 
@@ -162,6 +206,36 @@ public sealed class IoAggregator(IClock clock)
         public Dictionary<long, MinuteAcc> Pending { get; } = new();
         public DateTimeOffset? FirstSeen { get; set; }
         public DateTimeOffset LastActivity { get; set; }
+    }
+
+    private sealed class FolderState(string pattern)
+    {
+        public string Pattern { get; } = pattern;
+        public System.Text.RegularExpressions.Regex Regex { get; } = Glob.ToRegex(pattern);
+        public string? Literal { get; } = Glob.LongestLiteral(pattern);
+        public ExeState State { get; } = new(pattern);
+        public Dictionary<string, long> Writers { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private sealed class FolderView(IoAggregator owner, FolderState f) : IFolderStats
+    {
+        private readonly Stats _stats = new(owner, f.State);
+        public string Pattern => f.Pattern;
+
+        public string ExePath
+        {
+            get { lock (owner._lock) return f.Writers.Count == 0 ? "System" : f.Writers.MaxBy(kv => kv.Value).Key; }
+        }
+
+        public IReadOnlyCollection<ProcessInfo> LiveProcesses
+        {
+            get { var exe = ExePath; lock (owner._lock) return owner.Find(exe)?.Live.Values.ToList() ?? []; }
+        }
+
+        public double AverageMBps(IoDirection d, TimeSpan w, DateTimeOffset now) => _stats.AverageMBps(d, w, now);
+        public double TotalGB(IoDirection d, TimeSpan w, DateTimeOffset now) => _stats.TotalGB(d, w, now);
+        public TimeSpan ObservedFor(DateTimeOffset now) => _stats.ObservedFor(now);
+        public IReadOnlyList<(string File, long Bytes)> TopFiles(IoDirection d, int n) => _stats.TopFiles(d, n);
     }
 
     private sealed class MinuteAcc

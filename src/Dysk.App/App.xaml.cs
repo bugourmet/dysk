@@ -49,6 +49,11 @@ public partial class App : Application
             kc.SpillRestarted += () => Log.Warning("ETW was spilling events to disk (Dysk fell behind); trace session restarted ({Count} so far)", kc.SpillRestarts);
 
         var load = monitor.Rules.Load();
+        if (load.Ok && monitor.Rules.Current is { } loaded && PresetFactory.Refresh(loaded) is { } fresh)
+        {
+            monitor.Rules.Save(fresh); // shipped preset updated (new known offenders/folders)
+            Log.Information("Updated {Preset} preset rules to the shipped version", fresh.Preset);
+        }
         if (!load.Ok)
         {
             Log.Warning("rules.json invalid: {Error}; moved to {Path}", load.Error, load.QuarantinedPath);

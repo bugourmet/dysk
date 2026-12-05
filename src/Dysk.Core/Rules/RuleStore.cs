@@ -101,6 +101,8 @@ public sealed class RuleStore(string path)
             if (c.SustainedFor > TimeSpan.FromHours(1))
                 errors.Add($"Rule '{name}': 'sustained for' can be at most 1 hour.");
 
+            if (r.Match.Kind == MatchKind.Folder && r.Action.Kind is not (ActionKind.Alert or ActionKind.Ignore))
+                errors.Add($"Rule '{name}': folder rules can only alert or ignore.");
             if (r.Action.Kind == ActionKind.CapRate && r.Action.CapMBps is not > 0)
                 errors.Add($"Rule '{name}': rate cap needs a cap value in MB/s.");
             if (r.Cooldown < TimeSpan.Zero) errors.Add($"Rule '{name}': cooldown cannot be negative.");

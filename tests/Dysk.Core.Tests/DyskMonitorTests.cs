@@ -245,4 +245,24 @@ public sealed class DyskMonitorTests : IDisposable
         var file = Assert.Single(Directory.GetFiles(logDir));
         Assert.Contains("hog.exe", File.ReadAllText(file));
     }
+
+    [Fact]
+    public async Task Folder_rule_alerts_on_writes_into_watched_folder()
+    {
+        const string amd = @"*\AMD\MmdDumps\*";
+        _rules.Save(new RuleSet(PresetKind.Custom, [new Rule("amd", "AMD driver dumps", true, new RuleMatch(MatchKind.Folder, amd),
+            new RuleCondition(IoDirection.Write, null, null, 1, false), new RuleAction(ActionKind.Alert), TimeSpan.FromHours(1))]));
+        _mon.Start();
+        await _mon.TickAsync(); // picks up the watched folder
+        AlertRaised? raised = null;
+        _mon.Alert += a => raised = a;
+
+        _src.Emit(new IoEvent(_clock.UtcNow, 4, "System", IoDirection.Write, IoLayer.Logical, 2 * GB, @"C:\Windows\System32\AMD\MmdDumps\R-gpu-0.log", null));
+        await _mon.TickAsync();
+
+        Assert.NotNull(raised);
+        Assert.Equal("System", raised!.Record.ExePath);
+        Assert.Contains(@"C:\Windows\System32\AMD\MmdDumps", raised.Record.Reason);
+        Assert.Empty(raised.Results);
+    }
 }

@@ -3,7 +3,8 @@ namespace Dysk.Core.Rules;
 public enum IoDirection { Write, Read }
 
 /// <summary>Declared in specificity order, most specific first.</summary>
-public enum MatchKind { ExactPath, Name, Glob, Any }
+/// <summary>Folder: glob on the path of files written (e.g. *\AMD\MmdDumps\*); alert/ignore only.</summary>
+public enum MatchKind { ExactPath, Name, Glob, Any, Folder }
 
 public enum ActionKind { Ignore, Alert, LowerIoPriority, CapRate, Suspend, Kill }
 

@@ -20,7 +20,7 @@ public sealed class RuleEngine(IClock clock)
     private readonly ConcurrentDictionary<string, Regex> _globs = new();
     private readonly object _lock = new();
 
-    public IReadOnlyList<RuleHit> Evaluate(RuleSet rules, IEnumerable<IExeStats> exes, bool userIdle)
+    public IReadOnlyList<RuleHit> Evaluate(RuleSet rules, IEnumerable<IExeStats> exes, bool userIdle, IEnumerable<IFolderStats>? folders = null)
     {
         var now = clock.UtcNow;
         var enabled = rules.Rules.Where(r => r.Enabled).ToList();
@@ -46,6 +46,28 @@ public sealed class RuleEngine(IClock clock)
                     hits.Add(new RuleHit(rule, exe, Effective(rule.Action, exe), reason, now));
                 }
             }
+
+            foreach (var folder in folders ?? [])
+            {
+                var matching = enabled.Where(r => r.Match.Kind == MatchKind.Folder &&
+                    string.Equals(r.Match.Pattern, folder.Pattern, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (matching.Count == 0 || matching.Any(r => r.Action.Kind == ActionKind.Ignore)) continue;
+
+                foreach (var rule in matching)
+                {
+                    var reason = Check(rule.Condition, folder, userIdle, now);
+                    if (reason is null) continue;
+
+                    var key = (rule.Id, "folder:" + folder.Pattern.ToLowerInvariant());
+                    if (_lastHit.TryGetValue(key, out var last) && now - last < rule.Cooldown) continue;
+                    _lastHit[key] = now;
+
+                    var top = folder.TopFiles(rule.Condition.Direction, 1);
+                    var where = top.Count > 0 ? Path.GetDirectoryName(top[0].File) ?? folder.Pattern : folder.Pattern;
+                    // The writer is usually System (a driver), which Dysk never acts on: folder rules only alert.
+                    hits.Add(new RuleHit(rule, folder, new RuleAction(ActionKind.Alert), $"{reason} into {where}", now));
+                }
+            }
         }
         return hits;
     }
@@ -64,9 +86,7 @@ public sealed class RuleEngine(IClock clock)
         _ => false,
     };
 
-    private Regex Glob(string pattern) => _globs.GetOrAdd(pattern, p =>
-        new Regex("^" + Regex.Escape(p.Replace('/', '\\')).Replace(@"\*", ".*").Replace(@"\?", ".") + "$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+    private Regex Glob(string pattern) => _globs.GetOrAdd(pattern, Common.Glob.ToRegex);
 
     private static string? Check(RuleCondition c, IExeStats exe, bool userIdle, DateTimeOffset now)
     {

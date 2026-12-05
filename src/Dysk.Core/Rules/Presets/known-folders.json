@@ -1,0 +1,16 @@
+[
+  {
+    "pattern": "*\\AMD\\MmdDumps\\*",
+    "name": "AMD driver dumps",
+    "vendor": "AMD",
+    "notes": "The AMD graphics driver writes GPU diagnostic dump/log files here (written by System, i.e. the kernel driver). Users report the AMD folder growing to many GB; AMD has confirmed a GPU driver bug that writes data continuously. Sources: community.amd.com/t5/pc-drivers-software/delete-files-in-folder-c-windows-system32-amd-mmdathenadumps/td-p/592575, techspot.com/news/114496-amd-confirms-gpu-driver-bug-writing-data-continuously.html.",
+    "fixHint": "Update or clean-reinstall the AMD graphics driver. Check the folder's size before deleting anything: files in use may be needed by the driver."
+  },
+  {
+    "pattern": "*\\AMD\\MmdAthenaDumps\\*",
+    "name": "AMD driver dumps (Athena)",
+    "vendor": "AMD",
+    "notes": "Older AMD graphics driver dump folder; one user reported ~118 GB of files here. Source: community.amd.com/t5/pc-drivers-software/delete-files-in-folder-c-windows-system32-amd-mmdathenadumps/td-p/592575.",
+    "fixHint": "Update the AMD graphics driver. Users report clearing old files here without problems."
+  }
+]
