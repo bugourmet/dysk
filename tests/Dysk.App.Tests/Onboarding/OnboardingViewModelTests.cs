@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.App.Onboarding;
 using Dysk.App.Services;
 using Dysk.Core.Rules;
@@ -22,7 +23,7 @@ public sealed class OnboardingViewModelTests : IDisposable
         _vm = new OnboardingViewModel(_rules, _store, _settings, on => { _autostartCalls.Add(on); return true; });
     }
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     [Fact]
     public void Default_selection_is_Balanced_and_autostart_on()

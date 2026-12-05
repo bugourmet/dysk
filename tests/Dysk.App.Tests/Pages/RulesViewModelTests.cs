@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.App.Pages;
 using Dysk.Core.Rules;
 using Xunit;
@@ -18,7 +19,7 @@ public sealed class RulesViewModelTests : IDisposable
         _vm = new RulesViewModel(_store);
     }
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     [Fact]
     public void Editing_balanced_rule_switches_to_custom()

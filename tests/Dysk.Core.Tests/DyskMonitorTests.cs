@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.Core.Actions;
 using Dysk.Core.Collection;
 using Dysk.Core.Common;
@@ -68,7 +69,7 @@ public sealed class DyskMonitorTests : IDisposable
     {
         _mon.Dispose();
         _db.Dispose();
-        Directory.Delete(_dir, true);
+        TempDir.Delete(_dir);
     }
 
     private static Rule GbRule(double gb, ActionKind action = ActionKind.Alert) =>

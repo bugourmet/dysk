@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.Core.Collection;
 using Dysk.Core.Rules;
 using Dysk.Core.Storage;
@@ -22,7 +23,7 @@ public sealed class DyskDbTests : IDisposable
     {
         _db.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, true);
+        TempDir.Delete(_dir);
     }
 
     private static MinuteRollup Roll(DateTimeOffset m, string exe, long r, long w, params (string, long)[] files) => new(m, exe, r, w, files);

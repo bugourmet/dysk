@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.Core.Collection;
 using Dysk.Core.Storage;
 using Xunit;
@@ -8,7 +9,7 @@ public sealed class ActivityLogTests : IDisposable
 {
     private const long MB = 1024 * 1024;
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "dysk-act-" + Guid.NewGuid().ToString("N"));
-    public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
+    public void Dispose() { TempDir.Delete(_dir); }
 
     private static MinuteRollup R(DateTimeOffset minute, string exe, long read, long write, params (string, long)[] files) =>
         new(minute, exe, read, write, files);

@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.Core.Rules;
 using Xunit;
 
@@ -9,7 +10,7 @@ public sealed class RuleStoreTests : IDisposable
     private string RulesPath => Path.Combine(_dir, "rules.json");
 
     public RuleStoreTests() => Directory.CreateDirectory(_dir);
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     internal static Rule SampleRule(string name = "r1") => new(
         Id: Guid.NewGuid().ToString("N"),

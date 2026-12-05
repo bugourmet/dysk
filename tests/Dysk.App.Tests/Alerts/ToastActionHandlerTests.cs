@@ -1,3 +1,4 @@
+using Dysk.Tests.Support;
 using Dysk.App.Alerts;
 using Dysk.App.Pages;
 using Dysk.Core.Actions;
@@ -29,7 +30,7 @@ public sealed class ToastActionHandlerTests : IDisposable
             exe => exe.EndsWith("csrss.exe", StringComparison.OrdinalIgnoreCase));
     }
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     private string HitRuleId => _store.Current!.Rules.First(r => r.Condition.RateMBps is not null).Id;
 

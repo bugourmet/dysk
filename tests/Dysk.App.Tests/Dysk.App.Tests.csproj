@@ -17,4 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dysk.App\Dysk.App.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Dysk.Core.Tests\TestSupport\TempDir.cs" Link="TestSupport\TempDir.cs" />
+  </ItemGroup>
 </Project>
