@@ -21,9 +21,6 @@ public partial class App : Application
         base.OnStartup(e);
         bool startHidden = e.Args.Contains("--tray");
 
-        bool demo = Demo.DemoMode.Enabled;
-        if (demo && Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is not { Length: > 0 })
-            Environment.SetEnvironmentVariable("DYSK_DATA_DIR", Demo.DemoMode.FreshDataDir());
         _single = new SingleInstance();
         if (!_single.IsFirst)
         {
@@ -31,6 +28,10 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        bool demo = Demo.DemoMode.Enabled; // only after the lock: never touch a running copy's files
+        if (demo && Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is not { Length: > 0 })
+            Environment.SetEnvironmentVariable("DYSK_DATA_DIR", Demo.DemoMode.FreshDataDir());
 
         if (Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is { Length: > 0 } dataDir) DataPaths.Root = dataDir; // dev/testing
         Directory.CreateDirectory(DataPaths.Logs);

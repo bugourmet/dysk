@@ -45,4 +45,16 @@ public sealed class DemoModeTests
         var paths = DemoData.Apps.SelectMany(a => new[] { a.Exe, a.File });
         Assert.All(paths, p => Assert.DoesNotContain(Environment.UserName, p, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void Fresh_data_dir_does_not_crash_when_old_demo_files_are_in_use()
+    {
+        var first = DemoMode.FreshDataDir();
+        Directory.CreateDirectory(first);
+        using (new FileStream(Path.Combine(first, "dysk.db"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            var second = DemoMode.FreshDataDir();
+            Assert.False(File.Exists(Path.Combine(second, "dysk.db")));
+        }
+    }
 }

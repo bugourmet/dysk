@@ -16,12 +16,17 @@ public static class DemoMode
 {
     public static bool Enabled => Environment.GetEnvironmentVariable("DYSK_DEMO") == "1";
 
-    /// <summary>Data folder for demo runs when DYSK_DATA_DIR isn't set: fresh each start.</summary>
+    /// <summary>
+    /// New empty data folder for a demo run when DYSK_DATA_DIR isn't set. Old demo folders are removed
+    /// best-effort; one still in use is left alone.
+    /// </summary>
     public static string FreshDataDir()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "dysk-demo");
-        if (Directory.Exists(dir)) Directory.Delete(dir, true);
-        return dir;
+        var parent = Path.Combine(Path.GetTempPath(), "dysk-demo");
+        if (Directory.Exists(parent))
+            foreach (var old in Directory.GetDirectories(parent))
+                try { Directory.Delete(old, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return Path.Combine(parent, Guid.NewGuid().ToString("N")[..8]);
     }
 
     public static DyskMonitor CreateMonitor(MonitorOptions options)
