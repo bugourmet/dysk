@@ -43,7 +43,7 @@ public sealed class RuleEngine(IClock clock)
                     if (_lastHit.TryGetValue(key, out var last) && now - last < rule.Cooldown) continue;
                     _lastHit[key] = now;
 
-                    hits.Add(new RuleHit(rule, exe, Effective(rule.Action, exe), reason, now));
+                    hits.Add(new RuleHit(rule, exe, Effective(rule, exe), reason, now));
                 }
             }
 
@@ -115,10 +115,13 @@ public sealed class RuleEngine(IClock clock)
         return c.OnlyWhenIdle ? text + " while you were away" : text;
     }
 
-    private static RuleAction Effective(RuleAction action, IExeStats exe) =>
-        action.Kind is ActionKind.Alert or ActionKind.Ignore || !CriticalProcesses.IsCritical(exe.ExePath, exe.LiveProcesses.Select(p => p.Pid))
-            ? action
-            : new RuleAction(ActionKind.Alert);
+    private static RuleAction Effective(Rule rule, IExeStats exe)
+    {
+        var action = rule.Action;
+        if (action.Kind is ActionKind.Alert or ActionKind.Ignore) return action;
+        if (ActionPolicy.AsksFirst(action.Kind) && !ActionPolicy.TargetsOneApp(rule.Match.Kind)) return new RuleAction(ActionKind.Alert);
+        return CriticalProcesses.IsCritical(exe.ExePath, exe.LiveProcesses.Select(p => p.Pid)) ? new RuleAction(ActionKind.Alert) : action;
+    }
 
     private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 }

@@ -146,4 +146,45 @@ public sealed class RuleStoreTests : IDisposable
         Assert.Throws<ArgumentException>(() => store.Save(new RuleSet(PresetKind.Custom, [bad])));
         Assert.False(File.Exists(RulesPath));
     }
+
+    [Theory]
+    [InlineData(MatchKind.Any, null, ActionKind.Kill)]
+    [InlineData(MatchKind.Glob, "*.exe", ActionKind.Kill)]
+    [InlineData(MatchKind.Glob, "razer*.exe", ActionKind.Suspend)]
+    public void Kill_and_suspend_need_one_specific_app(MatchKind kind, string? pattern, ActionKind action)
+    {
+        var rule = SampleRule() with { Match = new RuleMatch(kind, pattern), Action = new RuleAction(action) };
+        Assert.Contains(RuleStore.Validate(new RuleSet(PresetKind.Custom, [rule])), e => e.Contains("one specific app"));
+    }
+
+    [Theory]
+    [InlineData(MatchKind.Name, "RzAppEngine.exe")]
+    [InlineData(MatchKind.ExactPath, @"C:\razer\RzAppEngine.exe")]
+    public void Kill_is_allowed_for_one_named_app(MatchKind kind, string pattern)
+    {
+        var rule = SampleRule() with { Match = new RuleMatch(kind, pattern), Action = new RuleAction(ActionKind.Kill) };
+        Assert.Empty(RuleStore.Validate(new RuleSet(PresetKind.Custom, [rule])));
+    }
+
+    [Fact]
+    public void MoveLegacy_moves_old_rules_once()
+    {
+        var legacy = Path.Combine(_dir, "old", "rules.json");
+        var target = Path.Combine(_dir, "new", "rules.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(legacy)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(legacy, "old");
+
+        Assert.True(RuleStore.MoveLegacy(legacy, target));
+        Assert.Equal("old", File.ReadAllText(target));
+        Assert.False(File.Exists(legacy));
+
+        File.WriteAllText(legacy, "stale");
+        Assert.False(RuleStore.MoveLegacy(legacy, target)); // never overwrites the secured file
+        Assert.Equal("old", File.ReadAllText(target));
+    }
+
+    [Fact]
+    public void MoveLegacy_without_old_file_does_nothing() =>
+        Assert.False(RuleStore.MoveLegacy(Path.Combine(_dir, "none.json"), Path.Combine(_dir, "rules.json")));
 }

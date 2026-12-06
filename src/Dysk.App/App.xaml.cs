@@ -40,12 +40,18 @@ public partial class App : Application
             .WriteTo.File(Path.Combine(DataPaths.Logs, "dysk-.log"), fileSizeLimitBytes: 1_000_000, rollOnFileSizeLimit: true, retainedFileCountLimit: 5)
             .CreateLogger();
         DispatcherUnhandledException += (_, ex) => { Log.Error(ex.Exception, "Unhandled UI exception"); ex.Handled = true; };
-        AppDomain.CurrentDomain.UnhandledException += (_, ex) => Log.Fatal(ex.ExceptionObject as Exception, "Unhandled exception");
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
+        {
+            Log.Fatal(ex.ExceptionObject as Exception, "Unhandled exception");
+            try { AppServices.Monitor?.Actions.ResumeAll(); } catch { /* best effort: never leave apps frozen */ }
+        };
 
         AppServices.SettingsStore = new SettingsStore(DataPaths.Settings);
         AppServices.Settings = AppServices.SettingsStore.Load();
         if (demo) Demo.DemoMode.Prepare(AppServices.Settings);
         ApplyTheme(AppServices.Settings.Theme);
+
+        if (!demo && Environment.GetEnvironmentVariable("DYSK_DATA_DIR") is not { Length: > 0 }) UseAdminOnlyRules();
 
         var options = new MonitorOptions(RetentionDays: AppServices.Settings.RetentionDays);
         var monitor = demo ? Demo.DemoMode.CreateMonitor(options) : DyskMonitor.CreateDefault(options);
@@ -97,6 +103,31 @@ public partial class App : Application
         _single.ActivationRequested += () => Dispatcher.BeginInvoke(ShowMain);
         _single.Listen();
         if (!startHidden) ShowMain();
+    }
+
+    /// <summary>
+    /// Rules decide what elevated Dysk does to processes, so they live where only admins can write
+    /// (%ProgramData%\Dysk). Moves an older rules.json from %LocalAppData% once. Without admin, nothing changes.
+    /// </summary>
+    private static void UseAdminOnlyRules()
+    {
+        if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+                .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)) return;
+        var legacy = DataPaths.Rules;
+        if (!AdminOnlyFolder.Secure(DataPaths.AdminData))
+        {
+            Log.Warning("Could not secure {Dir}; rules stay in {Legacy}", DataPaths.AdminData, legacy);
+            return;
+        }
+        DataPaths.RulesDir = DataPaths.AdminData;
+        try
+        {
+            if (RuleStore.MoveLegacy(legacy, DataPaths.Rules)) Log.Information("Moved rules to {Path}", DataPaths.Rules);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(e, "Could not move {Legacy} to {Path}", legacy, DataPaths.Rules);
+        }
     }
 
     /// <summary>Returns false if the user closed onboarding without finishing.</summary>

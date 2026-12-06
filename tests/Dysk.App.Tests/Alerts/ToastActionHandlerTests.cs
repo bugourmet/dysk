@@ -69,6 +69,21 @@ public sealed class ToastActionHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task suspend_runs_suspend()
+    {
+        await _h.HandleAsync("suspend", Exe, HitRuleId);
+        Assert.Equal(ActionKind.Suspend, Assert.Single(_ran).Action.Kind);
+    }
+
+    [Fact]
+    public async Task suspend_on_critical_is_rejected()
+    {
+        var msg = await _h.HandleAsync("suspend", @"C:\Windows\System32\csrss.exe", HitRuleId);
+        Assert.Empty(_ran);
+        Assert.Contains("never", msg);
+    }
+
+    [Fact]
     public async Task makerule_opens_editor_prefilled_with_hit_condition()
     {
         var hit = _store.Current!.Rules.Single(r => r.Id == HitRuleId);

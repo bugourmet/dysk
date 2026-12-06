@@ -266,4 +266,37 @@ public sealed class DyskMonitorTests : IDisposable
         Assert.Contains(@"C:\Windows\System32\AMD\MmdDumps", raised.Record.Reason);
         Assert.Empty(raised.Results);
     }
+
+    [Theory]
+    [InlineData(ActionKind.Kill)]
+    [InlineData(ActionKind.Suspend)]
+    public async Task Kill_or_suspend_rule_asks_first_instead_of_acting(ActionKind action)
+    {
+        _rules.Save(new RuleSet(PresetKind.Custom, [GbRule(1, action) with { Match = new RuleMatch(MatchKind.Name, "hog.exe") }]));
+        _mon.Start();
+        _src.EmitStart(new ProcessInfo(50, Hog, DateTimeOffset.UnixEpoch));
+        AlertRaised? raised = null;
+        _mon.Alert += a => raised = a;
+
+        WriteGb(2);
+        await _mon.TickAsync();
+
+        Assert.Empty(_native.Calls);
+        Assert.True(raised!.NeedsConfirmation);
+        Assert.Empty(raised.Results);
+        Assert.Equal("Waiting for your OK", raised.Record.Result);
+    }
+
+    [Fact]
+    public async Task Dispose_resumes_apps_left_suspended()
+    {
+        _mon.Start();
+        _src.EmitStart(new ProcessInfo(50, Hog, DateTimeOffset.UnixEpoch));
+        WriteGb(0.1);
+        await _mon.RunActionAsync(Hog, new RuleAction(ActionKind.Suspend));
+
+        _mon.Dispose();
+
+        Assert.Equal(["suspend:50", "resume:50"], _native.Calls);
+    }
 }

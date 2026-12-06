@@ -66,6 +66,12 @@ public sealed class ActionCoordinator(IProcessActions actions, Func<int, DateTim
         return r;
     }
 
+    /// <summary>Resumes everything Dysk suspended. Called on exit so nothing stays frozen after Dysk is gone.</summary>
+    public void ResumeAll()
+    {
+        foreach (var p in Suspended) Resume(p);
+    }
+
     public void ClearPersistent(string exePath)
     {
         List<ProcessInfo> applied;

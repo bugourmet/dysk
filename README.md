@@ -18,7 +18,7 @@ Some background apps write to disk nonstop: log spam, cache rewrites, crash dump
 - **Per-app disk activity:** live read/write speed and 24 h totals for every process, including **which files** each app writes.
 - **Drive wear (TBW):** total bytes written for NVMe and SATA SSDs, as a share of the drive's rated endurance.
 - **Alerts:** Windows notifications when an app crosses a limit, with one-click *Ignore*, *Always allow*, *Throttle*, *Kill* or *Make rule*.
-- **Actions:** lower an app's disk I/O priority, cap its disk speed, suspend it or end it. Only when you ask, or a rule you enabled says so.
+- **Actions:** lower an app's disk I/O priority, cap its disk speed, suspend it or end it. Rules can lower priority or cap speed on their own; ending or suspending always asks you first.
 - **Rule presets:** Relaxed, Balanced, Strict or Custom, chosen at first run, editable any time.
 - **Known offenders:** ships with rules for apps and driver folders documented to write excessively.
 - **Lightweight and private:** a single portable exe, no installer, no service, no network access, no account, no telemetry. Only one copy can run at a time.
@@ -55,7 +55,12 @@ Requires Windows 10 1809+ or Windows 11, x64. Launching Dysk again while it runs
 
 Some drivers write as `System`, which can't be targeted by app. For those, Balanced and Strict also watch **known folders** (e.g. AMD's `System32\AMD\MmdDumps`) and alert when one fills fast.
 
-Dysk never suspends, ends, throttles or caps core Windows processes (`System`, `csrss`, `lsass`, …) or itself; for those it only reports.
+Safety rules:
+
+- Dysk never acts on core Windows processes, service hosts (`svchost`), the desktop and shell (`dwm`, `explorer`), audio, Windows Update servicing, Microsoft Defender, or itself. For those it only reports.
+- A rule can't end or suspend apps on its own. When one fires, Dysk asks you in the notification (*End it* / *Suspend it* / *Not now*).
+- Ending or suspending only works on rules naming one specific app (by name or path), never "any app" or a wildcard.
+- Apps Dysk suspended are resumed when Dysk exits.
 
 ## How it works
 
@@ -67,7 +72,7 @@ Dysk never suspends, ends, throttles or caps core Windows processes (`System`, `
 
 ## Rules file
 
-Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, imported and exported.
+Rules live in `%ProgramData%\Dysk\rules.json`. Only administrators can change that folder, because Dysk runs as admin and acts on what the rules say. Edit them in the app, import and export them, or edit the file from an elevated editor.
 
 ```json
 {
@@ -88,7 +93,7 @@ Rules live in `%LocalAppData%\Dysk\rules.json` and can be edited by hand, import
 
 - `match.kind`: `ExactPath`, `Name` (exe file name), `Glob` (`*` and `?`; full path if the pattern contains `\`), `Any`, or `Folder` (glob on the path of files written, e.g. `*\AMD\MmdDumps\*`; alert or ignore only). The most specific match wins; an `Ignore` rule silences everything else for that app.
 - `condition`: a rate (`rateMBps` sustained for `sustainedFor`, at most 1 h) and/or a rolling 24 h total (`windowGB`). Everything you set must hold.
-- `action.kind`: `Alert`, `LowerIoPriority`, `CapRate` (needs `capMBps`), `Suspend`, `Kill`, `Ignore`.
+- `action.kind`: `Alert`, `LowerIoPriority`, `CapRate` (needs `capMBps`), `Suspend`, `Kill`, `Ignore`. `Suspend` and `Kill` need a `Name` or `ExactPath` match and always ask before acting.
 
 If the file is broken, Dysk keeps the last good rules, renames the bad file to `rules.invalid-<time>.json` and tells you.
 
@@ -116,7 +121,7 @@ No. It aggregates events in memory and writes a small SQLite file once a minute.
 
 ### Can I stop an app from writing so much?
 
-Yes: lower its disk priority, cap its disk speed (MB/s), suspend it or end it, from the app page, an alert, or automatically with a rule. The real fix is usually the vendor's update or turning off the feature; Dysk shows the hint when it knows one.
+Yes: lower its disk priority or cap its disk speed (MB/s), from the app page, an alert, or automatically with a rule. You can also suspend or end it; Dysk never does that without asking. The real fix is usually the vendor's update or turning off the feature; Dysk shows the hint when it knows one.
 
 ## Build from source
 

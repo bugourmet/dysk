@@ -46,6 +46,10 @@ public sealed class ToastActionHandler(
                 if (isCritical(exePath)) return "Dysk never ends core Windows processes.";
                 return Summary(await runAction(exePath, new RuleAction(ActionKind.Kill)), $"Ended {name}.");
 
+            case "suspend":
+                if (isCritical(exePath)) return "Dysk never suspends core Windows processes.";
+                return Summary(await runAction(exePath, new RuleAction(ActionKind.Suspend)), $"Suspended {name}. Resume it from its page in Dysk.");
+
             case "makerule":
                 openEditor(new RulePrefill(exePath, hit?.Condition));
                 return null;

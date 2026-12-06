@@ -56,6 +56,18 @@ public sealed class RuleStore(string path)
         }
     }
 
+    /// <summary>
+    /// Moves a rules file from its old location (before rules moved to the admin-only folder). Never overwrites.
+    /// </summary>
+    /// <returns>True if a file was moved.</returns>
+    public static bool MoveLegacy(string legacyPath, string targetPath)
+    {
+        if (!File.Exists(legacyPath) || File.Exists(targetPath)) return false;
+        File.Copy(legacyPath, targetPath);
+        File.Delete(legacyPath);
+        return true;
+    }
+
     public void Save(RuleSet set)
     {
         var errors = Validate(set);
@@ -103,6 +115,8 @@ public sealed class RuleStore(string path)
 
             if (r.Match.Kind == MatchKind.Folder && r.Action.Kind is not (ActionKind.Alert or ActionKind.Ignore))
                 errors.Add($"Rule '{name}': folder rules can only alert or ignore.");
+            if (ActionPolicy.AsksFirst(r.Action.Kind) && !ActionPolicy.TargetsOneApp(r.Match.Kind))
+                errors.Add($"Rule '{name}': end or suspend only works on one specific app (match by name or path).");
             if (r.Action.Kind == ActionKind.CapRate && r.Action.CapMBps is not > 0)
                 errors.Add($"Rule '{name}': rate cap needs a cap value in MB/s.");
             if (r.Cooldown < TimeSpan.Zero) errors.Add($"Rule '{name}': cooldown cannot be negative.");

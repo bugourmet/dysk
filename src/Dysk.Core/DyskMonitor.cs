@@ -7,7 +7,11 @@ using Dysk.Core.Storage;
 
 namespace Dysk.Core;
 
-public sealed record AlertRaised(AlertRecord Record, RuleHit Hit, IReadOnlyList<(ProcessInfo, ActionResult)> Results);
+public sealed record AlertRaised(AlertRecord Record, RuleHit Hit, IReadOnlyList<(ProcessInfo, ActionResult)> Results)
+{
+    /// <summary>Kill and suspend are never done automatically: the alert asks the user instead.</summary>
+    public bool NeedsConfirmation => ActionPolicy.AsksFirst(Hit.EffectiveAction.Kind);
+}
 
 public sealed record MonitorOptions(
     TimeSpan? Tick = null,
@@ -127,8 +131,9 @@ public sealed class DyskMonitor : IDisposable
             var userIdle = _idle.SinceLastInput >= _opts.Idle;
             foreach (var hit in _engine.Evaluate(rules, _agg.Snapshot(), userIdle, _agg.FolderSnapshot()))
             {
-                var results = await Actions.ApplyAsync(hit);
-                var summary = results.Count == 0 ? null
+                bool ask = ActionPolicy.AsksFirst(hit.EffectiveAction.Kind);
+                var results = ask ? [] : await Actions.ApplyAsync(hit);
+                var summary = ask ? "Waiting for your OK" : results.Count == 0 ? null
                     : string.Join("; ", results.Select(r => r.R.Ok ? $"pid {r.P.Pid}: done" : $"pid {r.P.Pid}: {r.R.Error}"));
                 var record = new AlertRecord(0, hit.At, hit.Rule.Id, hit.Rule.Name, hit.Exe.ExePath, hit.EffectiveAction.Kind, hit.Reason, summary);
                 lock (_queueLock) _pendingAlerts.Add(record);
@@ -191,6 +196,7 @@ public sealed class DyskMonitor : IDisposable
         if (_disposed) return;
         _disposed = true;
         foreach (var t in _timers) t.Dispose();
+        Safe(Actions.ResumeAll);
         _src.Dispose();
         if (_started) Safe(Flush);
     }

@@ -26,36 +26,41 @@ public sealed class ToastService
         var name = Path.GetFileName(hit.Exe.ExePath);
         var gb = hit.Exe.TotalGB(hit.Rule.Condition.Direction, TimeSpan.FromHours(24), hit.At);
         var projection = Formatting.ProjectedTBPerYear(gb).ToString("0.#", CultureInfo.InvariantCulture);
-        bool auto = hit.EffectiveAction.Kind is not (ActionKind.Alert or ActionKind.Ignore);
+        bool ask = a.NeedsConfirmation;
+        bool auto = !ask && hit.EffectiveAction.Kind is not (ActionKind.Alert or ActionKind.Ignore);
         bool critical = CriticalProcesses.IsCritical(hit.Exe.ExePath, hit.Exe.LiveProcesses.Select(p => p.Pid));
         bool folder = hit.Rule.Match.Kind == MatchKind.Folder;
 
         var b = new ToastContentBuilder()
             .AddArgument("action", "open").AddArgument("exe", hit.Exe.ExePath).AddArgument("rule", hit.Rule.Id)
             .AddText(folder ? $"{FolderTitle(hit)} — written by {name}"
+                : ask ? $"Dysk: {(hit.EffectiveAction.Kind == ActionKind.Kill ? "end" : "suspend")} {name}? Your rule asks for it."
                 : auto ? $"Dysk: {Verb(hit.EffectiveAction.Kind)} {name}" : $"{name} — heavy disk {(hit.Rule.Condition.Direction == IoDirection.Write ? "writes" : "reads")}")
             .AddText(Capitalize(hit.Reason) + ".")
             .AddAttributionText($"≈ {projection} TB per year at this pace" + (a.Record.Result is { } r && auto ? $" · {r}" : ""));
 
-        if (auto)
-        {
-            b.AddButton(Button("Undo", "undo", hit));
-            b.AddButton(Button("Always allow", "allow", hit));
-        }
-        else if (folder)
-        {
-            b.AddButton(Button("Ignore", "ignore", hit));
-            b.AddButton(Button("Always allow", "allow", hit));
-        }
-        else
-        {
-            b.AddButton(Button("Ignore", "ignore", hit));
-            b.AddButton(Button("Always allow", "allow", hit));
-            if (!critical) b.AddButton(Button("Throttle", "throttle", hit));
-            if (!critical) b.AddButton(Button("Kill", "kill", hit));
-            b.AddButton(Button("Make rule…", "makerule", hit));
-        }
+        foreach (var (label, action) in Buttons(hit.EffectiveAction.Kind, hit.Rule.Match.Kind, critical))
+            b.AddButton(Button(label, action, hit));
         Show(b);
+    }
+
+    /// <summary>
+    /// Toast buttons (label, action). Kill/suspend rules only ask: the user confirms. Automatic priority/cap offers Undo.
+    /// Windows shows at most 5 buttons.
+    /// </summary>
+    public static IReadOnlyList<(string Label, string Action)> Buttons(ActionKind effective, MatchKind match, bool critical)
+    {
+        if (ActionPolicy.AsksFirst(effective))
+            return [(effective == ActionKind.Kill ? "End it" : "Suspend it", effective == ActionKind.Kill ? "kill" : "suspend"),
+                    ("Not now", "ignore"), ("Always allow", "allow")];
+        if (effective is not (ActionKind.Alert or ActionKind.Ignore))
+            return [("Undo", "undo"), ("Always allow", "allow")];
+        if (match == MatchKind.Folder)
+            return [("Ignore", "ignore"), ("Always allow", "allow")];
+        var list = new List<(string, string)> { ("Ignore", "ignore"), ("Always allow", "allow") };
+        if (!critical) { list.Add(("Throttle", "throttle")); list.Add(("Kill", "kill")); }
+        list.Add(("Make rule…", "makerule"));
+        return list;
     }
 
     /// <summary>Known folder name (e.g. "AMD driver dumps"), else the pattern.</summary>

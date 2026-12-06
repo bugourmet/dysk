@@ -162,4 +162,14 @@ public sealed class ActionCoordinatorTests
         Assert.Contains("not supported", Assert.Single(results).R.Error);
         Assert.Empty(_native.Calls);
     }
+
+    [Fact]
+    public async Task ResumeAll_resumes_every_process_Dysk_suspended()
+    {
+        await _c.ApplyAsync(Hit(ActionKind.Suspend, 10, 11));
+        _c.ResumeAll();
+        Assert.Contains("resume:10", _native.Calls);
+        Assert.Contains("resume:11", _native.Calls);
+        Assert.Empty(_c.Suspended);
+    }
 }

@@ -39,6 +39,6 @@ Some writers show up only as `System` (a kernel driver), so Dysk can't match the
 - .NET 10, C#, WPF (WPF-UI). `Dysk.Core` must stay UI-free.
 - Test first: add a failing test in `tests/`, then the code.
 - Tests that need admin use `[ElevatedFact]` and are skipped otherwise. Set `DYSK_FORCE_ELEVATED_TESTS=1` to run them against your own child processes without admin.
-- Dev runs: build with `-p:NoElevate=true` to skip the admin manifest, and set `DYSK_DATA_DIR` to keep test data out of `%LocalAppData%\Dysk`. Disk tracing still needs admin. Only one Dysk runs per machine, so close your normal copy first.
+- Dev runs: build with `-p:NoElevate=true` to skip the admin manifest, and set `DYSK_DATA_DIR` to keep test data out of `%LocalAppData%\Dysk`. Disk tracing still needs admin. Only one Dysk runs per machine, so close your normal copy first. Rules go to the admin-only `%ProgramData%\Dysk` only when running as admin without `DYSK_DATA_DIR`; otherwise they stay in the data folder.
 - Demo mode: `DYSK_DEMO=1` runs on synthetic data (no tracing, no admin, actions do nothing) in a throwaway folder. Use it for README screenshots in `docs/images/` so no real paths leak.
 - App icon: `python build/make-icon.py` (needs Pillow) regenerates `src/Dysk.App/Assets/dysk.ico` and `docs/images/icon.png`.

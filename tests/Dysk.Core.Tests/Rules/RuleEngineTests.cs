@@ -192,7 +192,7 @@ public sealed class RuleEngineTests
     [Fact]
     public void Non_critical_keeps_action()
     {
-        var hit = Assert.Single(Eval(false, new FakeStats(@"C:\a.exe") { Gb = 99 }, R("k", AnyMatch, Gb(1), ActionKind.Kill)));
+        var hit = Assert.Single(Eval(false, new FakeStats(@"C:\a.exe") { Gb = 99 }, R("k", new RuleMatch(MatchKind.Name, "a.exe"), Gb(1), ActionKind.Kill)));
         Assert.Equal(ActionKind.Kill, hit.EffectiveAction.Kind);
     }
 
@@ -215,4 +215,25 @@ public sealed class RuleEngineTests
         Assert.Contains("5 MB/s", reason);
         Assert.Contains("5 min", reason);
     }
+
+    [Theory]
+    [InlineData(ActionKind.Kill)]
+    [InlineData(ActionKind.Suspend)]
+    public void Kill_or_suspend_on_a_broad_rule_only_alerts(ActionKind action)
+    {
+        var exe = new FakeStats(@"C:\a.exe") { Gb = 99 };
+        Assert.Equal(ActionKind.Alert, Assert.Single(Eval(false, exe, R("any", AnyMatch, Gb(1), action))).EffectiveAction.Kind);
+        Assert.Equal(ActionKind.Alert, Assert.Single(Eval(false, exe, R("glob", new RuleMatch(MatchKind.Glob, "*.exe"), Gb(1), action))).EffectiveAction.Kind);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\System32\svchost.exe")]
+    [InlineData(@"C:\Windows\System32\dwm.exe")]
+    [InlineData(@"C:\Windows\explorer.exe")]
+    [InlineData(@"C:\Windows\System32\audiodg.exe")]
+    [InlineData(@"C:\Windows\servicing\TrustedInstaller.exe")]
+    [InlineData(@"C:\Windows\WinSxS\amd64_x\TiWorker.exe")]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe")]
+    public void Windows_hosts_shell_and_antivirus_are_protected(string exe) =>
+        Assert.True(CriticalProcesses.IsCritical(exe, 99999));
 }
