@@ -3,9 +3,11 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Edit rule" Width="560" SizeToContent="Height" ResizeMode="NoResize"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterOwner">
+                 Icon="pack://application:,,,/Dysk;component/Assets/dysk.ico" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterOwner">
   <StackPanel Margin="24,0,24,20">
-    <ui:TitleBar Title="Edit rule" ShowMaximize="False" ShowMinimize="False" />
+    <ui:TitleBar Title="Edit rule" ShowMaximize="False" ShowMinimize="False">
+      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Dysk;component/Assets/dysk.ico" /></ui:TitleBar.Icon>
+    </ui:TitleBar>
     <TextBlock Text="Name" Margin="0,8,0,4" />
     <ui:TextBox x:Name="NameBox" />
 

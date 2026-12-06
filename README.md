@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="Dysk icon" width="96" align="right">
+
 # Dysk: Windows disk write monitor for SSD wear
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

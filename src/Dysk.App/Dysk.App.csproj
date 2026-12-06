@@ -6,6 +6,7 @@
     <AssemblyName>Dysk</AssemblyName>
     <RootNamespace>Dysk.App</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\dysk.ico</ApplicationIcon>
     <ApplicationManifest Condition="'$(NoElevate)' != 'true'">app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
@@ -13,6 +14,9 @@
     <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
     <InternalsVisibleTo Include="Dysk.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\dysk.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Dysk.Core\Dysk.Core.csproj" />

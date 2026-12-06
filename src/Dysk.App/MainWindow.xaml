@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:pages="clr-namespace:Dysk.App.Pages"
                  Title="Dysk" Width="1150" Height="760" MinWidth="820" MinHeight="520"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 Icon="pack://application:,,,/Dysk;component/Assets/dysk.ico" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
                  WindowStartupLocation="CenterScreen">
   <Grid>
     <Grid.RowDefinitions>
@@ -12,7 +12,9 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <ui:TitleBar Grid.Row="0" Title="Dysk" />
+    <ui:TitleBar Grid.Row="0" Title="Dysk">
+      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Dysk;component/Assets/dysk.ico" /></ui:TitleBar.Icon>
+    </ui:TitleBar>
     <ui:InfoBar x:Name="FaultBar" Grid.Row="1" Margin="12,0,12,8" Severity="Warning" IsClosable="False" IsOpen="False"
                 Title="Not monitoring" />
     <ui:NavigationView x:Name="RootNavigation" Grid.Row="2" PaneDisplayMode="Left" IsBackButtonVisible="Collapsed"

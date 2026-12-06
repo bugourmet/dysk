@@ -3,12 +3,14 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Welcome to Dysk" Width="640" Height="600" ResizeMode="NoResize"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterScreen">
+                 Icon="pack://application:,,,/Dysk;component/Assets/dysk.ico" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterScreen">
   <Grid Margin="28,8,28,20">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <ui:TitleBar Grid.Row="0" Title="Welcome to Dysk" ShowMaximize="False" ShowMinimize="False" />
+    <ui:TitleBar Grid.Row="0" Title="Welcome to Dysk" ShowMaximize="False" ShowMinimize="False">
+      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Dysk;component/Assets/dysk.ico" /></ui:TitleBar.Icon>
+    </ui:TitleBar>
     <Grid Grid.Row="1" Margin="0,12">
       <StackPanel x:Name="Step0">
         <ui:TextBlock FontTypography="Title" Text="See what's wearing out your disk" />
