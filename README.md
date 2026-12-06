@@ -97,6 +97,21 @@ Rules live in `%ProgramData%\Dysk\rules.json`. Only administrators can change th
 
 If the file is broken, Dysk keeps the last good rules, renames the bad file to `rules.invalid-<time>.json` and tells you.
 
+## Troubleshooting
+
+### Microsoft Defender blocks Dysk ("reading memory" / access prevented)
+
+Dysk reads other processes' details and drive health data, which Defender can flag on an unsigned app. When that happens, drive wear may show as unavailable, app actions may fail, or Dysk may stop working.
+
+1. Open **Windows Security → Virus & threat protection → Protection history**.
+2. Find the blocked action for `Dysk.exe`, expand it and choose **Actions → Allow on device**.
+3. If it keeps happening, add `Dysk.exe` under **Virus & threat protection settings → Exclusions**. If *Controlled folder access* is on, also add it under **Ransomware protection → Allow an app through Controlled folder access**.
+4. Restart Dysk.
+
+### Per-app activity is empty
+
+Dysk needs administrator rights to trace disk activity. Start it with *Run as administrator*. Check `%LocalAppData%\Dysk\logs` for errors.
+
 ## FAQ
 
 ### How do I see which app is writing to my SSD on Windows?
